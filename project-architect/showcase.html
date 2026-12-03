@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Project Architect — Interactive Showcase</title>
+<title>Project Architect — AI Agent for Spec-Driven Development · Showcase</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script type="module">
@@ -610,6 +610,28 @@
   .card-b::-webkit-scrollbar-thumb{background:rgba(139,92,246,0.3);border-radius:8px}
   .card-b::-webkit-scrollbar-thumb:hover{background:rgba(139,92,246,0.5)}
 
+  /* --- Spec & traceability + deep-agent quality panels ------------------- */
+  .spec-card{margin-top:14px}
+  .spec-cov{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 10px}
+  .spec-cov .m{flex:1;min-width:110px;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 10px}
+  .spec-cov .m b{font-size:18px}
+  .spec-cov .m .lbl{font-size:11px;opacity:.65;text-transform:uppercase;letter-spacing:.04em}
+  .spec-cov .bar{height:5px;border-radius:4px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden}
+  .spec-cov .bar i{display:block;height:100%;background:#22c55e}
+  .spec-cov .m.low .bar i{background:#f59e0b}
+  .spec-gate{border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13px}
+  .spec-gate.pass{border:1px solid rgba(34,197,94,.45);background:rgba(34,197,94,.08)}
+  .spec-gate.warn{border:1px solid rgba(245,158,11,.45);background:rgba(245,158,11,.08)}
+  .spec-gate ul{margin:6px 0 0 18px}
+  .spec-card details{margin:8px 0;font-size:13px}
+  .spec-card summary{cursor:pointer;font-weight:600}
+  .spec-card details ul{margin:6px 0 0 18px}
+  .tr-tab{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}
+  .tr-tab th,.tr-tab td{border-bottom:1px solid rgba(255,255,255,.08);padding:5px 8px;text-align:left}
+  .tr-tab td.y{color:#22c55e} .tr-tab td.n{color:#ef4444}
+  .idtag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid rgba(139,92,246,.5);margin-left:4px}
+  .idtag.new{border-color:#22c55e;color:#22c55e} .idtag.chg{border-color:#f59e0b;color:#f59e0b}
+
 </style>
 </head>
 <body>
@@ -617,7 +639,7 @@
 <header>
   <div class="h-left">
     <h1>Project Architect</h1>
-    <p>Describe an idea. Approve or refine each stage — nothing advances without your sign-off.</p>
+    <p>AI Agent for Spec-Driven Development — Product &amp; Scrum → Architect → Developer → Tester, with spec gates and a human sign-off at every stage.</p>
   </div>
   <div class="h-right">
     <button id="newproj">+ New</button>
@@ -637,7 +659,7 @@
       <div class="hero">
         <div class="hero-badge">✦ Project Architect</div>
         <h2 class="hero-title">What do you want to build?</h2>
-        <p class="hero-sub">Describe your idea and I'll interview you, then design, plan, and implement it — nothing advances without your sign-off.</p>
+        <p class="hero-sub">Describe your idea. Role agents turn it into a traceable spec (REQ · AC · NFR), a design, a task plan and tested code. A deep agent plans, researches, reviews and fixes each stage, and spec gates block anything that isn't traced.</p>
         <div class="composer">
           <textarea id="idea" rows="1" placeholder="Message Project Architect…"></textarea>
           <button class="primary send-btn" id="go" title="Start" aria-label="Start">↑</button>
@@ -646,7 +668,9 @@
         <div class="model-row">
           <label class="muted" for="model-pick">Model</label>
           <select id="model-pick" title="Which model runs this project">
-            <option value="">Groq · cloud (default)</option>
+            <option value="">NVIDIA Nemotron · open-source (default)</option>
+            <option value="nvidia|lightning">NVIDIA Nemotron Lightning · fast</option>
+            <option value="groq|">Groq · cloud (fallback)</option>
             <option value="ollama|mistral">Ollama · Mistral (local backup)</option>
           </select>
         </div>
@@ -706,16 +730,38 @@ Python 3.12 · FastAPI · SQLite (single-file DB, no server) · Whisper (transcr
 - No web dashboard in the POC — registration is via API.
 - No multi-language transcription initially (English first).
 
+## Requirements
+### REQ-1 — Register a podcast feed
+As a creator, I want to register an RSS feed with my email, so that new episodes are processed for me.
+- **AC-1.1** WHEN a user submits a valid RSS URL and owner email, the system SHALL store the feed and return 201 with its id.
+- **AC-1.2** IF the RSS URL is invalid or unreachable, THEN the system SHALL return 400 and store nothing.
+
+### REQ-2 — Detect and transcribe new episodes
+As a creator, I want new episodes picked up automatically, so that I never trigger anything by hand.
+- **AC-2.1** WHEN the poll runs, the system SHALL enqueue each newly published episode exactly once.
+- **AC-2.2** WHEN a transcription job fails, the system SHALL retry it up to 3 times and then mark it \`dead\`.
+
+### REQ-3 — Summarise and email
+As a creator, I want a short summary in my inbox, so that I can skim an episode in a minute.
+- **AC-3.1** WHEN a transcript is stored, the system SHALL produce a summary of at most 5 sentences.
+- **AC-3.2** WHEN a summary is created, the system SHALL email it to the feed owner and record \`emailed_at\`.
+
+## Non-Functional Requirements
+- **NFR-1** (Security) Internal endpoints SHALL reject requests without a valid \`X-Internal-Secret\` header with 401.
+- **NFR-2** (Performance) A new episode SHALL be summarised and emailed within 30 minutes of publication (p95).
+
 ## Open Assumptions
 - One owner email per feed.
 - Episodes under ~2 hours; longer audio is chunked.
 `,
   architect:    `## Components
-- **Feed Poller** — polls registered RSS feeds on a schedule, detects new episodes, enqueues jobs. Stateless; scales horizontally.
-- **Transcription Worker** — pulls a job, downloads audio, runs Whisper, persists the transcript. CPU/GPU-bound; scaled by worker count.
-- **Summariser** — condenses a transcript via an LLM into a short brief. Stateless.
-- **Notifier** — formats and sends the summary email over SMTP. Stateless, idempotent per summary.
-- **API + SQLite** — FastAPI service owning feeds, episodes, transcripts, and summaries in one SQLite file.
+| Component | Responsibility | Technology | Spec IDs |
+|---|---|---|---|
+| API + SQLite | Owns feeds, episodes, summaries; validates registration | FastAPI 0.115 · sqlite3 | AC-1.1, AC-1.2, NFR-1 |
+| Feed Poller | Detects new episodes, enqueues each once (UNIQUE feed_id+audio_url) | feedparser 6 | AC-2.1, NFR-2 |
+| Transcription Worker | Claims a job, runs Whisper, retries 3× then \`dead\` | openai-whisper | AC-2.2, NFR-2 |
+| Summariser | Transcript → ≤5-sentence summary | Python (pure function) | AC-3.1 |
+| Notifier | Emails the owner, stamps \`emailed_at\` (idempotent) | smtplib | AC-3.2 |
 
 ## System Diagram
 \`\`\`mermaid
@@ -789,6 +835,18 @@ erDiagram
 - **SQLite vs. a DB server** — zero infrastructure and a single file to back up, but one writer at a time; migrate to PostgreSQL if feeds grow large.
 - **SQLite-as-queue vs. a broker** — simplest possible ops, but throughput is bounded by the single writer; revisit if ingestion grows.
 - **Local Whisper vs. cloud STT** — no usage cost, but the VM must be sized for CPU/GPU transcription.
+
+## Traceability
+| Requirement | Component(s) | How the design satisfies it |
+|---|---|---|
+| AC-1.1 | API + SQLite | \`POST /feeds\` validates and inserts, returns 201 + id |
+| AC-1.2 | API + SQLite | URL fetched + parsed before insert; failure → 400, no row |
+| AC-2.1 | Feed Poller | UNIQUE(feed_id, audio_url) makes enqueue idempotent |
+| AC-2.2 | Transcription Worker | \`attempts\` column; 3 failures → status \`dead\` |
+| AC-3.1 | Summariser | \`summarise(max_sentences=5)\` |
+| AC-3.2 | Notifier | SMTP send, then \`UPDATE summaries SET emailed_at\` |
+| NFR-1 | API + SQLite | Dependency checks \`X-Internal-Secret\` on \`/internal/*\` → 401 |
+| NFR-2 | Feed Poller, Worker | 15-min poll + worker SLA keeps p95 under 30 min [S1] |
 `,
   implementer:  `## 1. Project Setup & Prerequisites
 - **Runtime:** Python 3.12 — SQLite ships with Python, so there is no database server to install.
@@ -850,12 +908,35 @@ flowchart TD
 
 ## 8. Testing & Verification Plan
 - **Framework:** \`unittest\` (stdlib) — zero extra deps for the POC.
-- Unit-test \`summarise()\` for short pass-through, sentence cap, and non-empty output.
-- Integration: register a feed, run \`poll_once()\` against a fixture RSS, assert a summary row appears.
+- \`test_ac_1_1_register_feed_returns_201\` · \`test_ac_1_2_invalid_url_returns_400\`
+- \`test_ac_2_1_episode_enqueued_once\` · \`test_ac_2_2_job_dead_after_3_failures\`
+- \`test_ac_3_1_summary_max_5_sentences\` · \`test_ac_3_2_summary_saved_and_emailed\`
+- \`test_nfr_1_internal_requires_secret\` · \`test_nfr_2_poll_interval_within_sla\`
+- End-to-end: register a feed, run \`poll_once()\` against a fixture RSS, assert a summary row and an email.
+
+## 9. Task Breakdown & Traceability
+- T-1 (AC-1.1, AC-1.2) — app/main.py, app/db.py: \`POST /feeds\` with validation
+- T-2 (AC-2.1) — app/poller.py: idempotent enqueue
+- T-3 (AC-2.2) — app/transcribe.py: retry + dead-letter
+- T-4 (AC-3.1) — app/summarise.py
+- T-5 (AC-3.2) — app/notify.py
+- T-6 (NFR-1) — app/main.py: internal-secret dependency
+- T-7 (NFR-2) — n8n schedule (15 min) + worker timeout
+
+| Requirement | Task(s) | Test(s) |
+|---|---|---|
+| AC-1.1 | T-1 | \`test_ac_1_1_register_feed_returns_201\` |
+| AC-1.2 | T-1 | \`test_ac_1_2_invalid_url_returns_400\` |
+| AC-2.1 | T-2 | \`test_ac_2_1_episode_enqueued_once\` |
+| AC-2.2 | T-3 | \`test_ac_2_2_job_dead_after_3_failures\` |
+| AC-3.1 | T-4 | \`test_ac_3_1_summary_max_5_sentences\` |
+| AC-3.2 | T-5 | \`test_ac_3_2_summary_saved_and_emailed\` |
+| NFR-1 | T-6 | \`test_nfr_1_internal_requires_secret\` |
+| NFR-2 | T-7 | \`test_nfr_2_poll_interval_within_sla\` |
 `,
   builder:      `## Build & Proof — Python
 
-> ✅ **All tests passed** — Ran 5 tests in 0.019s · OK
+> ✅ **All tests passed** — Ran 8 tests in 0.031s · OK · every AC/NFR has a named test (8/8 verified)
 
 ### Generated code — \`app/db.py\`
 \`\`\`python
@@ -904,33 +985,30 @@ def summarise(transcript: str, max_sentences: int = 5) -> str:
     return ". ".join(ordered) + "."
 \`\`\`
 
-### Generated test — \`tests/test_core.py\`
+### Generated test — \`tests/test_spec.py\` (tests are named after spec IDs)
 \`\`\`python
 import unittest
 from app.summarise import summarise
 from app import db
 
-class TestSummarise(unittest.TestCase):
-    def test_short_passes_through(self):
-        self.assertEqual(summarise("A. B."), "A. B.")
-    def test_caps_sentence_count(self):
+class TestReq3Summarise(unittest.TestCase):
+    def test_ac_3_1_summary_max_5_sentences(self):
         text = ". ".join(f"sentence {i}" for i in range(20)) + "."
-        self.assertLessEqual(summarise(text).count("."), 6)
-    def test_not_empty(self):
-        self.assertTrue(summarise("Hello world. Another line."))
+        self.assertLessEqual(summarise(text).count("."), 5)
+    def test_ac_3_1_short_transcript_passes_through(self):
+        self.assertEqual(summarise("A. B."), "A. B.")
 
-class TestDb(unittest.TestCase):
+class TestReq3Storage(unittest.TestCase):
     def setUp(self):
         self.conn = db.connect(":memory:")   # sets row_factory = sqlite3.Row
         db.init_db(self.conn)
-    def test_starts_empty(self):
-        n = self.conn.execute("SELECT COUNT(*) FROM summaries").fetchone()[0]
-        self.assertEqual(n, 0)
-    def test_save_and_read_summary(self):
+    def test_ac_3_2_summary_saved_and_emailed(self):
         sid = db.save_summary(self.conn, episode_id=1, text="hello world")
         row = self.conn.execute(
             "SELECT text FROM summaries WHERE id=?", (sid,)).fetchone()
         self.assertEqual(row["text"], "hello world")
+
+# + test_ac_1_1 … test_ac_2_2 and test_nfr_1 / test_nfr_2 in the same file
 \`\`\`
 
 ### Automation Flow (n8n)
@@ -961,14 +1039,52 @@ flowchart TD
 };
 // Fake "live agent" lines shown while a stage "generates" (cosmetic, deterministic).
 const LIVE = {
-  architect:   ["Data Modeler: designing ER diagram + indexes", "Security Expert: auth, rate limiting, observability", "Lead Architect: synthesising the final design"],
-  implementer: ["Writing 1. Project Setup", "Writing 3. File-by-File Logic", "Writing 6. n8n Automation", "Fixing Mermaid diagram syntax"],
-  builder:     ["Engineer: writing runnable code + tests", "Writing 3 files to workspace (db.py, summarise.py, test_core.py)", "Running tests…", "5 passed ✅"],
+  architect:   ["Planner: 6-step plan + 3 research queries", "Researcher: Searching: feedparser RSS polling best practices",
+                "Researcher: Reading 2 sources", "Architect: drafting design with Traceability table",
+                "Review panel: Spec · Correctness · Security · Completeness → 6.4/10",
+                "Fixer: Round 1: fixing 4 issues", "Review panel: Round 1 re-score → 8.3/10 ✓", "Spec gate: 8/8 IDs traced ✓"],
+  implementer: ["Planner: plan + research queries", "Researcher: Searching: openai-whisper retry dead letter sqlite job queue",
+                "Developer: writing 9 sections (setup → task breakdown)", "Review panel: → 7.1/10",
+                "Fixer: Round 1: fixing 3 issues", "Review panel: Round 1 re-score → 8.5/10 ✓", "Spec gate: 8/8 IDs have tasks ✓"],
+  builder:     ["Planner: plan + research queries", "Tester: writing runnable code + spec-named tests",
+                "Running tests… 7 passed, 1 failed", "Review panel (code review): → 6.8/10",
+                "Fixer: Round 1: rebuild with 3 review issues", "Running tests… 8 passed ✅",
+                "Review panel: Round 1 re-score → 8.6/10 ✓", "Spec gate: 8/8 verified ✓"],
 };
 
-const GEN_MS = 10000;   // how long each "Generating this stage…" screen is shown
+// Spec coverage at each gate (design / plan / tests / verified), and the deep
+// agent's quality report per stage — mirrors what the real app shows.
+const SPEC_IDS = ["AC-1.1","AC-1.2","AC-2.1","AC-2.2","AC-3.1","AC-3.2","NFR-1","NFR-2"];
+const COVER = {
+  discovery:   {design:0, plan:0, tests:0, verified:0},
+  architect:   {design:8, plan:0, tests:0, verified:0},
+  implementer: {design:8, plan:8, tests:0, verified:0},
+  builder:     {design:8, plan:8, tests:8, verified:8},
+};
+const GATE = {discovery:"Gate 1 — spec lint", architect:"Gate 2 — design traceability",
+              implementer:"Gate 3 — task traceability", builder:"Gate 4 — tests verify the spec"};
+const QUALITY = {
+  architect: {rounds:[{r:0, s:6.4},{r:1, s:8.3}], scores:{Spec:9, Correctness:8, Security:8, Completeness:8},
+    fixed:["Security · /internal/* had no auth → X-Internal-Secret dependency (NFR-1)",
+           "Correctness · enqueue was not idempotent → UNIQUE(feed_id, audio_url) (AC-2.1)",
+           "Completeness · no failure path for Whisper → retry 3× then dead (AC-2.2)",
+           "Spec · NFR-2 had no component → poll interval + worker SLA"],
+    sources:["feedparser documentation — Parsing RSS feeds", "SQLite — BEGIN IMMEDIATE transactions"]},
+  implementer: {rounds:[{r:0, s:7.1},{r:1, s:8.5}], scores:{Spec:9, Correctness:8, Security:8, Completeness:9},
+    fixed:["Completeness · test names did not reference spec IDs → test_ac_* naming",
+           "Correctness · SMTP send before commit could double-email → stamp emailed_at in same txn",
+           "Security · secret compared with == → hmac.compare_digest"],
+    sources:["openai-whisper — usage and model sizes", "Python smtplib — SMTP_SSL"]},
+  builder: {rounds:[{r:0, s:6.8},{r:1, s:8.6}], scores:{Spec:9, Correctness:9, Security:8, Completeness:8},
+    fixed:["Correctness · summarise() returned 6 sentences for long input → test_ac_3_1 failed, fixed slice",
+           "Correctness · db connection not closed in worker → context manager",
+           "Spec · test for NFR-1 missing → test_nfr_1_internal_requires_secret added"],
+    sources:["Python unittest — test discovery"]},
+};
+
+const GEN_MS = 12000;   // how long each "Generating this stage…" screen is shown
 const STAGES = ["discovery","architect","implementer","builder"];
-const STAGE_LABEL = {discovery:"Discovery", architect:"System Design", implementer:"Implementer", builder:"Build & Test"};
+const STAGE_LABEL = {discovery:"Product & Scrum · Spec", architect:"Architect · Design", implementer:"Developer · Tasks", builder:"Tester · Build & Verify"};
 const stageSlug = (s)=> s==="architect" ? "system-design" : (s==="builder" ? "build" : s);
 const $ = (s)=>document.querySelector(s);
 const sleep = (ms)=>new Promise(r=>setTimeout(r,ms));
@@ -1233,7 +1349,7 @@ function buildQuestions(host, questions){
 }
 
 function renderPipe(current, doneSet){
-  const sub = {discovery:"Q&A → requirements",architect:"Architecture + diagrams",implementer:"Step-by-step build guide",builder:"Real code + passing tests"};
+  const sub = {discovery:"Interview → REQ · AC · NFR spec",architect:"Design traced to every AC/NFR",implementer:"Tasks T-n mapped to spec IDs",builder:"Code + spec-named tests"};
   $("#pipe").innerHTML = STAGES.map((s, i)=>{
     const cls = doneSet.has(s) ? "done" : (s===current ? "active" : "");
     const tag = doneSet.has(s) ? "✓ done" : (s===current ? "in progress" : "pending");
@@ -1247,6 +1363,83 @@ function pipeFor(cur, done){
   STAGES.forEach(s=>{ if(stageIndex(s) < stageIndex(cur)) set.add(s); });
   if(done) STAGES.forEach(s=>set.add(s));
   renderPipe(done?null:cur, set);
+}
+
+// ---- Spec & traceability panel + deep-agent quality card -------------------
+let specV = 1;                 // bumps to 2 after the demo change request
+const CHANGE = {               // the scripted "dynamic requirement"
+  text: "Also post each summary to a Slack channel, and the email must include the episode title.",
+  added: ["REQ-4", "AC-4.1"], changed: ["AC-3.2"], withdrawn: [],
+  stale: {design:["AC-3.2"], plan:["T-5"], tests:["test_ac_3_2_summary_saved_and_emailed"]},
+};
+function ids(){ return specV>1 ? [...SPEC_IDS.slice(0,6), "AC-4.1", ...SPEC_IDS.slice(6)] : SPEC_IDS; }
+function tagFor(id){
+  if(specV<2) return "";
+  if(CHANGE.added.includes(id)) return ` <span class="idtag new">NEW v2</span>`;
+  if(CHANGE.changed.includes(id)) return ` <span class="idtag chg">CHANGED v2</span>`;
+  return "";
+}
+function specPanel(stage){
+  const c = COVER[stage], n = ids().length;
+  const m = (k,l)=>{ const v = Math.min(c[k], n), pct = Math.round(100*v/n);
+    return `<div class="m ${pct<100?'low':''}"><div class="lbl">${l}</div><b>${v}/${n}</b><div class="bar"><i style="width:${pct}%"></i></div></div>`; };
+  const yn = v=>`<td class="${v?'y':'n'}">${v?'✓':'✗'}</td>`;
+  const rows = ids().map((id,i)=>`<tr><td><code>${id}</code>${tagFor(id)}</td>${yn(i<c.design)}${yn(i<c.plan)}${yn(i<c.tests)}${yn(i<c.verified)}</tr>`).join("");
+  const hist = specV>1 ? `<div class="spec-gate warn"><b>Requirement changes</b><ul><li>v2 — “${esc(CHANGE.text)}” · added ${CHANGE.added.join(", ")} · changed ${CHANGE.changed.join(", ")} · by @demo</li></ul></div>` : "";
+  return `<div class="card spec-card"><div class="card-h"><span class="s">Spec &amp; Traceability <span class="badge">v${specV}</span></span>
+      <span class="hgroup"><button class="dl" id="chg-btn">± Change requirement</button><button class="dl" id="zip-btn">↓ Export spec (.zip)</button></span></div>
+    <div class="card-b" style="max-height:none">
+      <div class="muted" style="margin-bottom:6px">${specV>1?4:3} REQs · ${ids().length-2} acceptance criteria (EARS) · 2 NFRs</div>
+      <div class="spec-cov">${m("design","Design")}${m("plan","Plan")}${m("tests","Tests")}${m("verified","Verified")}</div>
+      <div class="spec-gate pass"><b>✓ ${GATE[stage]} — passes</b></div>${hist}
+      <details><summary>Traceability matrix</summary><table class="tr-tab"><tr><th>ID</th><th>Design</th><th>Plan</th><th>Test</th><th>Verified</th></tr>${rows}</table></details>
+    </div></div>`;
+}
+function qualityPanel(stage){
+  const q = QUALITY[stage]; if(!q) return "";
+  const rounds = q.rounds.map(x=>`<span class="idtag">R${x.r}: ${x.s}/10</span>`).join(" ");
+  const bars = Object.entries(q.scores).map(([k,v])=>`<div class="m"><div class="lbl">${k}</div><b>${v}/10</b><div class="bar"><i style="width:${v*10}%"></i></div></div>`).join("");
+  return `<div class="card spec-card"><div class="card-b" style="max-height:none">
+    <div class="spec-gate pass"><b>✓ Deep agent quality — ${q.rounds[q.rounds.length-1].s}/10</b>
+      <div><small>Plan → Web research → Draft → Review panel → Fix (best kept) · ${rounds}</small></div></div>
+    <div class="spec-cov">${bars}</div>
+    <details open><summary>Issues the review panel found — and the fixer resolved (${q.fixed.length})</summary><ul>${q.fixed.map(f=>`<li>${esc(f)}</li>`).join("")}</ul></details>
+    <details><summary>Web sources used (${q.sources.length})</summary><ul>${q.sources.map((s,i)=>`<li>[S${i+1}] ${esc(s)}</li>`).join("")}</ul></details>
+  </div></div>`;
+}
+function wirePanels(stage){
+  const z = $("#zip-btn"); if(z) z.onclick = ()=>popup("Export spec",
+    `In the real app this downloads <code>docs/sdlc/&lt;slug&gt;/</code>: <b>01-requirements.md</b>, <b>02-design.md</b>, <b>03-test-report.md</b>, <b>trace.json</b> and the generated code — ready for <code>/sdlc</code> in Claude Code.`);
+  const c = $("#chg-btn"); if(c) c.onclick = ()=>changeDialog(stage);
+}
+function changeDialog(stage){
+  if(specV>1){ popup("Already applied", "This demo has one scripted change request (spec v2). Start a new project to see it again."); return; }
+  const ov = document.createElement("div"); ov.className = "pa-popup-ov";
+  ov.innerHTML = `<div class="pa-popup" style="max-width:620px"><div class="pa-popup-h">± Change requirement</div><div class="pa-popup-b">
+      <textarea id="chg-text" style="width:100%;min-height:70px">${esc(CHANGE.text)}</textarea>
+      <div id="chg-prev"></div></div>
+      <div class="pa-popup-f"><button id="chg-cancel">Cancel</button> <button id="chg-preview">Preview impact</button> <button class="primary" id="chg-apply" disabled>Apply → re-run from Architect</button></div></div>`;
+  document.body.appendChild(ov);
+  const close = ()=>ov.remove();
+  ov.querySelector("#chg-cancel").onclick = close;
+  ov.querySelector("#chg-preview").onclick = ()=>{
+    ov.querySelector("#chg-prev").innerHTML = `<div class="spec-gate warn" style="margin-top:10px">
+      <b>Added:</b> REQ-4 — Post summaries to Slack · AC-4.1 WHEN a summary is created, the system SHALL post it to the configured Slack channel.<br>
+      <b>Changed:</b> AC-3.2 — … email it to the feed owner <i>including the episode title</i> and record <code>emailed_at</code>.<br>
+      <b>Withdrawn:</b> none · IDs are never renumbered.<br><br>
+      <b>Downstream impact (stale):</b> design row ${CHANGE.stale.design.join(", ")} · task ${CHANGE.stale.plan.join(", ")} · test <code>${CHANGE.stale.tests.join(", ")}</code></div>`;
+    ov.querySelector("#chg-apply").disabled = false;
+  };
+  ov.querySelector("#chg-apply").onclick = async ()=>{
+    close(); specV = 2;
+    // spec v2 is recorded + audited, then the pipeline re-runs from the Architect
+    // and every gate re-checks the new IDs.
+    COVER.architect = {design:9, plan:0, tests:0, verified:0};
+    COVER.implementer = {design:9, plan:9, tests:0, verified:0};
+    COVER.builder = {design:9, plan:9, tests:9, verified:9};
+    COVER.discovery = {design:0, plan:0, tests:0, verified:0};
+    await advanceTo("architect");
+  };
 }
 
 // ============================ STATE MACHINE =================================
@@ -1329,6 +1522,8 @@ function renderDiscoveryReady(){
         </div>
       </div>
     </div>`;
+  feed.insertAdjacentHTML("beforeend", specPanel("discovery"));
+  wirePanels("discovery");
   renderLive($("#dbody"), CONTENT.requirements);
   $("#dl").onclick = ()=>downloadMd("requirements", 1, CONTENT.requirements);
   $("#approve").onclick = ()=>advanceTo("architect");
@@ -1392,6 +1587,8 @@ function renderArtifact(stage){
         </div>
       </div>
     </div>`;
+  feed.insertAdjacentHTML("beforeend", specPanel(stage) + qualityPanel(stage));
+  wirePanels(stage);
   renderLive($("#abody"), content, {update: versions[stage]>1});
   $("#dl").onclick = ()=>downloadMd(stage, versions[stage], content);
   $("#refine").onclick = async ()=>{ await generating(stage); renderArtifact(stage); };
@@ -1404,10 +1601,10 @@ function renderArtifact(stage){
 
 // All four stage artifacts, in pipeline order, for the "download all" export.
 const ALL_ARTIFACTS = [
-  {stage:"discovery",   title:"Discovery — Requirements", file:"requirements", content:CONTENT.requirements},
-  {stage:"architect",   title:"System Design",            file:"system-design", content:CONTENT.architect},
-  {stage:"implementer", title:"Implementer",              file:"implementer",  content:CONTENT.implementer},
-  {stage:"builder",     title:"Build & Test",             file:"build",        content:CONTENT.builder},
+  {stage:"discovery",   title:"Product & Scrum — Spec (REQ · AC · NFR)", file:"requirements", content:CONTENT.requirements},
+  {stage:"architect",   title:"Architect — Design",       file:"system-design", content:CONTENT.architect},
+  {stage:"implementer", title:"Developer — Tasks",        file:"implementer",  content:CONTENT.implementer},
+  {stage:"builder",     title:"Tester — Build & Verify",  file:"build",        content:CONTENT.builder},
 ];
 
 function downloadAll(){
@@ -1428,7 +1625,8 @@ function renderDone(){
     .join("\n\n---\n\n");
   const feed = $("#feed");
   feed.innerHTML =
-    `<div class="done-msg">✓ All stages approved. Your idea is designed, implemented, built, and tested.</div>
+    `<div class="done-msg">✓ All gates passed. Every AC and NFR is traced from spec → design → task → test, and verified${specV>1?" — including the v2 change request":""}.</div>
+     ${specPanel("builder")}
      <div class="card"><div class="card-h">
         <span class="s">Final Blueprint — all stages</span>
         <span class="hgroup"><button class="ok" id="dl-all">⬇ Download all stages (.md)</button></span>
@@ -1436,6 +1634,7 @@ function renderDone(){
       <div class="card-b" id="all-body"></div>
      </div>`;
   $("#dl-all").onclick = downloadAll;
+  wirePanels("builder");
   renderLive($("#all-body"), combined);
 }
 
@@ -1508,8 +1707,10 @@ const SUGGESTIONS = [
   host.querySelectorAll(".suggest-chip").forEach((b,i)=>b.onclick=()=>{ ideaEl.value = SUGGESTIONS[i]; autoGrow(); ideaEl.focus(); });
 })();
 
+const COVER0 = JSON.parse(JSON.stringify(COVER));
 function newProject(){
   phase = "hero";
+  specV = 1; Object.assign(COVER, JSON.parse(JSON.stringify(COVER0)));
   historyVisible = true;             // "+ New" brings the demo project back
   conversation.length = 0;
   $("#feed").innerHTML = "";
@@ -1533,7 +1734,7 @@ function newProject(){
       `The local model option needs <b>Ollama</b> running on this machine.<br><br>`+
       `1. Install it from <a href="https://ollama.com" target="_blank" rel="noopener">ollama.com</a> and start it.<br>`+
       `2. Pull the model:<br><code>ollama pull ${model}</code><br><br>`+
-      `This hardcoded showcase always runs on <b>Groq · cloud</b>.`);
+      `This hardcoded showcase always runs on <b>NVIDIA Nemotron</b> (the default).`);
     pick.value = "";                 // revert to default
   });
 })();
