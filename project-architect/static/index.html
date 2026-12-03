@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Project Architect — AI Agent for Spec-Driven Development</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: false, theme: "dark", securityLevel: "loose" });
+  window.__mermaid = mermaid;
+</script>
+<style>
+  :root{
+    --bg:#07080e; 
+    --panel:rgba(18, 20, 36, 0.7); 
+    --ink:#f3f4f6; 
+    --muted:#9ca3af;
+    --line:rgba(255, 255, 255, 0.08); 
+    --accent:linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+    --accent-color:#8b5cf6;
+    --accent-soft:rgba(139, 92, 246, 0.15);
+    --ok:#10b981; 
+    --warn:#f59e0b; 
+    --shadow:0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    background-image: 
+      radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.1) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.1) 0px, transparent 50%);
+    min-height:100vh;
+    zoom: 0.75;
+  }
+  header{
+    padding:20px 32px;
+    border-bottom:1px solid var(--line);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background:rgba(10, 11, 22, 0.8);
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+  }
+  header h1{
+    margin:0;
+    font-family:'Space Grotesk', sans-serif;
+    font-size:22px;
+    font-weight:700;
+    background:var(--accent);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+    letter-spacing:-0.5px;
+  }
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  main{max-width:960px;margin:0 auto;padding:26px 20px 80px}
+
+  /* pipeline */
+  .pipe{display:flex;gap:0;margin:0 0 36px;flex-wrap:wrap;align-items:stretch}
+  .step{
+    flex:1;
+    min-width:150px;
+    position:relative;
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:16px 18px;
+    background:var(--panel);
+    font-size:12px;
+    color:var(--muted);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    margin-right:-1px;
+  }
+  .step:not(:last-child)::after{
+    content:"";position:absolute;right:-7px;top:50%;width:14px;height:14px;
+    transform:translateY(-50%) rotate(45deg);z-index:2;
+    border-top:1px solid var(--line);border-right:1px solid var(--line);
+    background:var(--panel);
+  }
+  .step .step-num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:22px;height:22px;border-radius:7px;font-size:11px;font-weight:700;
+    background:rgba(255,255,255,0.06);color:var(--muted);margin-right:8px;
+    font-family:'Space Grotesk',sans-serif;transition:all .3s;
+  }
+  .step b{display:inline-block;color:var(--ink);font-size:14px;font-family:'Space Grotesk', sans-serif;vertical-align:middle}
+  .step .step-sub{display:block;margin-top:8px;line-height:1.45}
+  .step.active{
+    border-color:var(--accent-color);
+    background:var(--accent-soft);
+    box-shadow: 0 0 24px rgba(139, 92, 246, 0.25);
+    transform: translateY(-3px);
+    z-index:3;
+  }
+  .step.active .step-num{background:var(--accent-color);color:#fff;box-shadow:0 0 12px rgba(139,92,246,0.6)}
+  .step.done{
+    border-color:rgba(16, 185, 129, 0.3);
+    background:rgba(16, 185, 129, 0.05);
+  }
+  .step.done .step-num{background:var(--ok);color:#07080e}
+  .step .tag{font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:600}
+  .step.active .tag{color:#c084fc}
+  .step.done .tag{color:var(--ok)}
+
+  /* start — chatbot landing */
+  .hero{max-width:720px;margin:7vh auto 0;text-align:center;padding:0 12px}
+  .hero-badge{
+    display:inline-block;font-size:12px;font-weight:600;color:#c084fc;
+    background:var(--accent-soft);border:1px solid rgba(139,92,246,.25);
+    padding:6px 14px;border-radius:999px;margin-bottom:22px;
+  }
+  .hero-title{
+    font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:700;
+    margin:0 0 12px;letter-spacing:-.5px;
+    background:var(--accent);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  }
+  .hero-sub{color:var(--muted);font-size:15px;line-height:1.6;margin:0 auto 28px;max-width:560px}
+  .composer{
+    display:flex;align-items:flex-end;gap:10px;
+    background:rgba(15,17,30,0.92);border:1px solid var(--line);border-radius:24px;
+    padding:10px 10px 10px 20px;box-shadow:var(--shadow);
+    transition:border-color .2s, box-shadow .2s;
+  }
+  .composer:focus-within{border-color:var(--accent-color);box-shadow:0 0 0 4px rgba(139,92,246,.12)}
+  .composer textarea{
+    flex:1;border:none;background:transparent;color:var(--ink);font:inherit;font-size:15px;
+    resize:none;outline:none;max-height:220px;min-height:26px;padding:8px 0;line-height:1.5;
+  }
+  .send-btn{
+    flex:none;width:42px;height:42px;border-radius:14px;padding:0;font-size:19px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .hint-line{min-height:18px;margin-top:12px;text-align:center}
+  .model-row{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;font-size:13px}
+  .model-row select{
+    background:var(--panel);color:var(--ink);border:1px solid var(--line);
+    border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;outline:none;
+  }
+  .model-row select:hover{border-color:var(--accent-color)}
+  /* Generic popup / modal */
+  .pa-popup-ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;
+    align-items:center;justify-content:center;z-index:9999;backdrop-filter:blur(2px)}
+  .pa-popup{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    max-width:460px;width:90%;box-shadow:var(--shadow);overflow:hidden}
+  .pa-popup-h{padding:16px 20px;font-weight:700;font-size:15px;border-bottom:1px solid var(--line)}
+  .pa-popup-b{padding:18px 20px;font-size:13.5px;line-height:1.55;color:var(--ink)}
+  .pa-popup-b code{background:rgba(139,92,246,.14);padding:2px 6px;border-radius:6px;
+    font-size:12.5px;color:var(--ink)}
+  .pa-popup-b a{color:var(--accent-color)}
+  .pa-popup-f{padding:0 20px 18px;text-align:right}
+  .suggest{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:24px}
+  .suggest-chip{
+    font-size:13px;color:var(--ink);background:rgba(255,255,255,0.03);border:1px solid var(--line);
+    padding:9px 14px;border-radius:12px;cursor:pointer;transition:all .15s;
+  }
+  .suggest-chip:hover{border-color:var(--accent-color);background:rgba(139,92,246,0.08);transform:translateY(-1px)}
+  .row{display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap}
+
+  button{
+    font:inherit;
+    font-weight:500;
+    border:1px solid var(--line);
+    background:rgba(255,255,255,0.04);
+    padding:10px 20px;
+    border-radius:12px;
+    cursor:pointer;
+    color:var(--ink);
+    transition: all 0.2s;
+  }
+  button:hover{
+    background:rgba(255,255,255,0.08);
+    border-color:rgba(255,255,255,0.2);
+  }
+  button.primary{
+    background:var(--accent);
+    color:#fff;
+    border:none;
+    box-shadow: 0 4px 14px rgba(139, 92, 246, 0.4);
+  }
+  button.primary:hover{
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(139, 92, 246, 0.6);
+  }
+  button.ok{
+    background:var(--ok);
+    color:#fff;
+    border:none;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+  }
+  button.ok:hover{
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+  }
+  button:disabled{opacity:.4;cursor:not-allowed;transform:none !important;box-shadow:none !important}
+
+  /* History item internal layout */
+  .hist-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding-right: 40px; /* room for del button */
+  }
+  .hist-del {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 16px;
+    padding: 4px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+    line-height: 1;
+    z-index: 2;
+  }
+  .hist-del:hover {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.1);
+  }
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:20px;
+    box-shadow:var(--shadow);
+    margin:24px 0;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    overflow:hidden;
+    transition: all 0.3s;
+  }
+  .card-h{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:16px 24px;
+    border-bottom:1px solid var(--line);
+    background:rgba(255,255,255,0.02);
+  }
+  .card-h .s{
+    font-weight:700;
+    text-transform:capitalize;
+    font-family:'Space Grotesk', sans-serif;
+    font-size:16px;
+    letter-spacing:-0.2px;
+  }
+  .card-h .v{font-size:11px;color:var(--muted);background:rgba(255,255,255,0.06);padding:2px 8px;border-radius:6px}
+  .hgroup{display:flex;align-items:center;gap:12px}
+  button.dl{padding:6px 12px;font-size:11px;border-radius:8px;color:var(--muted)}
+  button.dl:hover{color:#a855f7;border-color:#a855f7}
+  .mermaid-wrap{
+    margin:18px 0;
+    padding:20px;
+    border:1px solid var(--line);
+    border-radius:16px;
+    background:rgba(10, 11, 22, 0.6);
+    text-align:center;
+    overflow:auto;
+  }
+  .mermaid-wrap svg{max-width:100%;height:auto}
+  .mermaid-err{color:var(--warn);font-size:13px;margin-bottom:6px}
+  .sec{opacity:0;transform:translateY(10px);transition:opacity .4s cubic-bezier(0.16, 1, 0.3, 1),transform .4s cubic-bezier(0.16, 1, 0.3, 1)}
+  .sec.in{opacity:1;transform:none}
+  .sec :first-child{margin-top:0}
+  @keyframes flash{0%{box-shadow:0 0 0 0 rgba(139,92,246,.5)}100%{box-shadow:0 0 0 12px rgba(139,92,246,0)}}
+  .card.flash{animation:flash 1s ease-out}
+  .updating{font-size:12px;color:var(--accent-color)}
+  .res{
+    margin:18px 0 6px;
+    padding:16px 18px;
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:linear-gradient(180deg, rgba(99,102,241,0.07), rgba(99,102,241,0.015));
+    position:relative;
+    overflow:hidden;
+  }
+  .res::before{
+    content:"";position:absolute;inset:0 0 auto 0;height:1px;
+    background:linear-gradient(90deg, transparent, rgba(139,92,246,.55), transparent);
+  }
+  .res-h{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--ink);cursor:pointer;user-select:none}
+  .res-toggle{
+    background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;
+    padding:3px 7px;border-radius:7px;line-height:1;margin-left:8px;transition:all .15s;
+  }
+  .res-toggle:hover{color:var(--ink);background:rgba(255,255,255,0.07)}
+  .res-body{transition:opacity .2s}
+  .res.collapsed .res-body{display:none}
+  .res.collapsed .res-h{margin-bottom:0}
+  .res-dot{
+    width:8px;height:8px;border-radius:50%;background:#34d399;flex:none;
+    box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:livepulse 1.8s infinite;
+  }
+  @keyframes livepulse{
+    0%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}
+    70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}
+    100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}
+  }
+  .res-eng{
+    margin-left:auto;font-weight:600;color:#c084fc;font-size:10px;text-transform:uppercase;
+    letter-spacing:.6px;background:var(--accent-soft);padding:4px 10px;border-radius:999px;
+    border:1px solid rgba(139,92,246,.25);
+  }
+  .res-item{
+    display:flex;gap:12px;align-items:flex-start;
+    padding:12px 14px;
+    border-radius:14px;
+    text-decoration:none;
+    color:inherit;
+    border:1px solid transparent;
+    background:rgba(255,255,255,0.015);
+    margin-top:9px;
+    opacity:0;
+    animation:resin .5s cubic-bezier(.16,1,.3,1) forwards;
+    transition:background .2s,border-color .2s,box-shadow .2s,transform .2s;
+  }
+  @keyframes resin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .res-item:hover{
+    background:rgba(99,102,241,0.1);
+    border-color:rgba(139,92,246,0.35);
+    box-shadow:0 8px 22px rgba(99,102,241,.14);
+    transform:translateY(-2px);
+  }
+  .res-fav{
+    width:30px;height:30px;border-radius:9px;flex:none;margin-top:2px;
+    background:rgba(255,255,255,0.06);object-fit:cover;border:1px solid var(--line);
+  }
+  .res-main{display:flex;flex-direction:column;min-width:0;flex:1}
+  .res-t{font-size:13.5px;color:#a5b4fc;font-weight:600;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .res-dom{font-size:11px;color:var(--muted);margin-top:2px}
+  .res-s{
+    font-size:12px;color:var(--muted);margin-top:5px;line-height:1.5;
+    display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .res-arrow{margin-left:6px;align-self:center;color:var(--muted);opacity:0;transition:opacity .2s,transform .2s}
+  .res-item:hover .res-arrow{opacity:1;transform:translateX(2px)}
+  .card-b{padding:24px 28px;overflow-wrap:anywhere;line-height:1.6;max-height:60vh;overflow-y:auto;}
+  .card-b :first-child{margin-top:0}
+  .card-b :last-child{margin-bottom:0}
+  .card-b pre{background:rgba(10, 11, 22, 0.8);padding:16px;border-radius:12px;overflow:auto;max-width:100%;border:1px solid var(--line)}
+  .card-b code{background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:6px;color:#fb7185;word-break:break-word}
+  .card-b pre code{background:none;padding:0;color:#e5e7eb;word-break:normal;white-space:pre}
+  .card-b h2{font-size:16px;margin-top:24px;border-bottom:1px solid var(--line);padding-bottom:6px;font-family:'Space Grotesk', sans-serif;}
+  .card-b h3{font-size:14.5px;margin-top:18px;color:#c4b5fd;font-family:'Space Grotesk', sans-serif;font-weight:600}
+  .card-b ul,.card-b ol{padding-left:22px;margin:10px 0}
+  .card-b li{margin:5px 0}
+  .card-b p{margin:10px 0}
+  .card-b strong{color:var(--ink);font-weight:700}
+  .card-b a{color:#818cf8;text-decoration:none;border-bottom:1px solid rgba(129,140,248,.35)}
+  .card-b a:hover{border-bottom-color:#818cf8}
+  .card-b hr{border:none;border-top:1px solid var(--line);margin:20px 0}
+  .card-b blockquote{
+    border-left:3px solid var(--accent-color);margin:14px 0;padding:6px 16px;
+    color:var(--muted);background:rgba(139,92,246,0.05);border-radius:0 10px 10px 0;
+  }
+  /* tables: contain wide content (scroll) + style so it isn't "out of box" */
+  .card-b table{
+    display:block;width:max-content;max-width:100%;overflow-x:auto;
+    border-collapse:collapse;margin:16px 0;font-size:13px;
+    border:1px solid var(--line);border-radius:10px;
+  }
+  .card-b th,.card-b td{border:1px solid var(--line);padding:9px 14px;text-align:left;vertical-align:top}
+  .card-b thead th{background:rgba(139,92,246,0.12);color:var(--ink);font-weight:600;white-space:nowrap}
+  .card-b tbody tr:nth-child(even){background:rgba(255,255,255,0.02)}
+  .card-b td{color:var(--muted)}
+
+  .gate{padding:18px 28px;border-top:1px dashed var(--line);background:rgba(255,255,255,0.01)}
+  .gate textarea{
+    width:100%;
+    min-height:70px;
+    margin:10px 0;
+    padding:12px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    font:inherit;
+    resize:vertical;
+    background:rgba(10, 11, 22, 0.8);
+    color:var(--ink);
+    outline:none;
+  }
+  .gate textarea:focus{border-color:var(--accent-color)}
+  .badge{display:inline-block;font-size:11px;padding:3px 10px;border-radius:999px;
+    background:var(--accent-soft);color:#c084fc;margin-left:8px;font-weight:600}
+  .badge.ok-badge{background:rgba(16, 185, 129, 0.15);color:var(--ok)}
+  .chat{display:flex;flex-direction:column;gap:12px;margin:6px 0 20px}
+  .bubble{max-width:85%;padding:12px 16px;border-radius:16px;border:1px solid var(--line);font-size:14px;line-height:1.5}
+  .bubble .who{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px;font-weight:600}
+  .bubble.agent{align-self:flex-start;background:rgba(255, 255, 255, 0.03)}
+  .bubble.user{align-self:flex-end;background:var(--accent-soft);border-color:rgba(139, 92, 246, 0.3)}
+  .bubble :first-child{margin-top:0}
+  .bubble :last-child{margin-bottom:0}
+  .auto{font-size:13px;color:var(--muted);padding:16px 20px;background:rgba(255,255,255,0.01);
+    border:1px dashed var(--line);border-radius:16px;margin:16px 0}
+  .auto-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--ink)}
+  .pill{font-size:11px;text-transform:uppercase;letter-spacing:1px;padding:4px 10px;border-radius:999px;
+    background:rgba(245, 158, 11, 0.15);color:var(--warn);font-weight:600}
+  .pill.pill-ok{background:rgba(16, 185, 129, 0.15);color:var(--ok)}
+  .auto-label{margin:12px 0 6px;color:var(--ink);font-weight:600;font-family:'Space Grotesk', sans-serif;}
+  .auto-json{background:#0a0b16;color:#a5b4fc;padding:16px;border-radius:12px;overflow:auto;
+    font-size:12px;line-height:1.55;margin:0;border:1px solid var(--line)}
+  /* discovery option-questions */
+  .q-block{margin:14px 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,0.015)}
+  .q-text{font-weight:600;font-size:14px;margin-bottom:12px;color:var(--ink);line-height:1.45}
+  .q-multi{font-size:11px;color:var(--muted);font-weight:400;margin-left:4px}
+  .q-opts{display:flex;flex-wrap:wrap;gap:8px}
+  .q-opt{
+    padding:8px 14px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-size:13px;
+    color:var(--ink);background:rgba(255,255,255,0.03);transition:all .15s;user-select:none;
+  }
+  .q-opt:hover{border-color:var(--accent-color);background:rgba(139,92,246,0.08)}
+  .q-opt.sel{background:var(--accent-soft);border-color:var(--accent-color);color:#c084fc;font-weight:600}
+  .q-other{margin-top:10px;display:flex;align-items:center;gap:8px}
+  .q-other label{font-size:12px;color:var(--muted);flex:none}
+  .q-other input{
+    flex:1;padding:8px 12px;border:1px solid var(--line);border-radius:10px;
+    background:rgba(10,11,22,0.8);color:var(--ink);font:inherit;font-size:13px;outline:none;
+  }
+  .q-other input:focus{border-color:var(--accent-color)}
+  .checks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .chk{font-size:12px;padding:4px 12px;border-radius:999px;border:1px solid var(--line)}
+  .chk a{color:inherit;text-decoration:none}
+  .chk-ok{background:rgba(16, 185, 129, 0.1);color:var(--ok);border-color:rgba(16, 185, 129, 0.3)}
+  .chk-warn{background:rgba(245, 158, 11, 0.1);color:var(--warn);border-color:rgba(245, 158, 11, 0.3)}
+  .chk-unk{background:rgba(255,255,255,0.05);color:var(--muted)}
+  .done-msg{
+    padding:20px;
+    background:rgba(16, 185, 129, 0.1);
+    border:1px solid rgba(16, 185, 129, 0.3);
+    border-radius:16px;
+    color:#34d399;
+    font-weight:600;
+    text-align:center;
+    box-shadow: 0 4px 20px rgba(16, 185, 129, 0.1);
+  }
+  .muted{color:var(--muted);font-size:13px}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,0.2);border-top-color:#a855f7;
+    border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Global busy overlay — always visible regardless of which screen is active */
+  #busy-overlay{
+    display:none;
+    position:fixed;
+    bottom:32px;
+    left:50%;
+    transform:translateX(-50%);
+    background:rgba(18,20,36,0.95);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:12px 28px;
+    font-size:14px;
+    color:var(--ink);
+    z-index:9999;
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    box-shadow:0 8px 32px rgba(0,0,0,0.5);
+  }
+  #busy-overlay.visible{display:block}
+
+  /* auth */
+  .auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+  .auth-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:24px;
+    box-shadow:var(--shadow);
+    padding:40px;
+    width:360px;
+    max-width:92vw;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  .auth-card h1{
+    margin:0 0 8px;
+    font-size:24px;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    background:var(--accent);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+  .auth-card input{
+    width:100%;
+    padding:12px 16px;
+    margin-top:12px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    font:inherit;
+    background:rgba(10, 11, 22, 0.8);
+    color:var(--ink);
+    outline:none;
+  }
+  .auth-card input:focus{border-color:var(--accent-color)}
+  .auth-card .row{margin-top:18px}
+  .auth-switch{margin-top:20px;font-size:13px;color:var(--muted)}
+  .auth-switch a{color:#a855f7;text-decoration:none;margin-left:4px;font-weight:600}
+  .au-err{color:#f43f5e;font-size:12px;font-weight:500}
+
+  /* header + layout */
+  .h-right{display:flex;align-items:center;gap:12px}
+  .who{font-size:13px;color:var(--muted);font-weight:500}
+  .layout{display:flex;width:100%;max-width:100%;margin:0;gap:0;min-height:calc(100vh - 80px)}
+  .side{
+    width:280px;
+    flex:none;
+    border-right:1px solid var(--line);
+    padding:24px 16px;
+    background:rgba(5, 6, 12, 0.4);
+    min-height:100%;
+  }
+  .side-h{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:1.5px;
+    color:var(--muted);
+    margin:0 8px 12px;
+    font-weight:700;
+  }
+  .layout main{
+    flex:1;
+    max-width:1000px;
+    margin:0 auto;
+    padding:28px 40px 80px;
+    min-width:0;
+  }
+  .hist-item{
+    display:block;
+    width:100%;
+    text-align:left;
+    border:1px solid transparent;
+    background:transparent;
+    padding:11px 12px;
+    border-radius:12px;
+    cursor:pointer;
+    margin-bottom:6px;
+    transition: all 0.2s;
+  }
+  .hist-item:hover{background:rgba(255,255,255,0.04)}
+  .hist-item.active{
+    background:var(--accent-soft);
+    border-color:rgba(139, 92, 246, 0.2);
+  }
+  .hist-idea{font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+  .hist-meta{font-size:11px;color:var(--muted);margin-top:4px}
+  @media(max-width:760px){ .side{display:none} }
+
+  /* --- Error & generating recovery states ------------------------------- */
+  .muted.small{font-size:12px;margin-top:6px}
+  .err-v{background:rgba(244,63,94,0.15)!important;color:#fb7185!important}
+  .error-card{border-color:rgba(244,63,94,0.3)}
+  .error-card .card-h{background:rgba(244,63,94,0.05)}
+  .err-icon{
+    font-size:38px;line-height:1;color:#fbbf24;text-align:center;margin:10px 0 14px;
+    filter:drop-shadow(0 0 12px rgba(251,191,36,0.4));
+  }
+  .err-msg{
+    font-size:14px;color:#fca5a5;line-height:1.55;margin:0 0 8px;
+    padding:12px 16px;background:rgba(244,63,94,0.06);border-radius:12px;
+    border:1px solid rgba(244,63,94,0.18);font-family:'Space Grotesk',monospace;
+  }
+  .gen-card{border-color:rgba(139,92,246,0.28)}
+  .gen-card .card-b{text-align:center;padding:34px 28px}
+  .gen-pulse{
+    width:54px;height:54px;border-radius:50%;margin:0 auto 18px;position:relative;
+    background:radial-gradient(circle, rgba(139,92,246,0.35), rgba(139,92,246,0));
+    animation:genpulse 1.6s ease-in-out infinite;
+  }
+  .gen-pulse::after{
+    content:"";position:absolute;inset:18px;border-radius:50%;
+    background:var(--accent-color);box-shadow:0 0 24px var(--accent-color);
+  }
+  @keyframes genpulse{
+    0%,100%{transform:scale(1);opacity:.9}
+    50%{transform:scale(1.18);opacity:.6}
+  }
+  /* Live agent activity feed inside the generating card */
+  .live-log{
+    list-style:none;margin:14px auto 0;padding:0;max-width:520px;text-align:left;
+    max-height:240px;overflow-y:auto;font-size:13px;
+  }
+  .live-log li{
+    padding:7px 12px;margin:6px 0;border-radius:8px;color:var(--ink);
+    background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.16);
+    animation:livein .25s ease-out;
+  }
+  .live-log li b{color:var(--accent-color)}
+  @keyframes livein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .mermaid-note{
+    font-size:11px;color:var(--warn);background:rgba(245,158,11,0.1);
+    padding:5px 12px;border-radius:8px;margin-bottom:10px;text-align:center;
+    border:1px solid rgba(245,158,11,0.2);
+  }
+
+  /* --- Visual polish: gradient accents on cards -------------------------- */
+  .card{position:relative}
+  .card::before{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:20px 0 0 20px;
+    background:var(--accent);opacity:0;transition:opacity .3s;
+  }
+  .card:hover::before{opacity:.7}
+  /* scrollbars */
+  .card-b::-webkit-scrollbar{width:8px;height:8px}
+  .card-b::-webkit-scrollbar-track{background:transparent}
+  .card-b::-webkit-scrollbar-thumb{background:rgba(139,92,246,0.3);border-radius:8px}
+  .card-b::-webkit-scrollbar-thumb:hover{background:rgba(139,92,246,0.5)}
+
+  /* ---- Spec-driven panel ------------------------------------------------ */
+  .spec-card .card-h .s{display:flex;gap:8px;align-items:center}
+  .spec-cov{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 10px}
+  .spec-cov .m{flex:1;min-width:120px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .spec-cov .m b{font-size:18px}
+  .spec-cov .m .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .spec-cov .bar{height:5px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}
+  .spec-cov .bar i{display:block;height:100%;background:var(--ok)}
+  .spec-cov .m.low .bar i{background:var(--warn)}
+  .spec-gate{border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13px}
+  .spec-gate.block{border:1px solid rgba(239,68,68,.5);background:rgba(239,68,68,.08)}
+  .spec-gate.warn{border:1px solid rgba(245,158,11,.4);background:rgba(245,158,11,.07)}
+  .spec-gate.pass{border:1px solid rgba(16,185,129,.4);background:rgba(16,185,129,.07)}
+  .spec-gate ul{margin:6px 0 0 18px;padding:0}
+  .spec-gate .row{margin-top:8px}
+  table.trace{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+  table.trace th,table.trace td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  table.trace td.y{color:var(--ok);font-weight:600} table.trace td.n{color:#ef4444;font-weight:600}
+  table.trace code{font-size:11px}
+  .roles{font-size:11px;color:var(--muted);margin-left:6px}
+  .idtag{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;margin-left:4px;vertical-align:middle}
+  .idtag.new{background:rgba(16,185,129,.18);color:var(--ok)}
+  .idtag.chg{background:rgba(245,158,11,.18);color:var(--warn)}
+  .idtag.stale{background:rgba(239,68,68,.15);color:#ef4444}
+  .cr-hist{margin-top:10px;font-size:12px}
+  .cr-hist li{margin:4px 0}
+  body.modal-open *{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;animation-play-state:paused !important}
+  .cr-ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;z-index:60;overflow:auto;padding:40px 12px}
+  .cr{width:min(860px,100%);background:#11131f;border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:var(--shadow)}
+  .cr h3{margin:0 0 4px}
+  .cr textarea{width:100%;min-height:80px;margin:10px 0}
+  .cr .imp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+  .cr .imp>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px}
+  .cr .imp b{display:block;margin-bottom:4px}
+  .cr .old{text-decoration:line-through;color:var(--muted)}
+  .cr pre{max-height:260px;overflow:auto;font-size:11px;white-space:pre-wrap;border:1px solid var(--line);border-radius:10px;padding:10px}
+  .cr .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+</style>
+</head>
+<body>
+<!-- Auth screen -->
+<div id="auth" class="auth-wrap">
+  <div class="auth-card">
+    <h1>Project Architect</h1>
+    <p class="muted" id="auth-sub">Sign in to start designing — your projects are saved to your history.</p>
+    <input id="au-user" placeholder="username" autocomplete="username" />
+    <input id="au-pass" type="password" placeholder="password" autocomplete="current-password" />
+    <div class="row">
+      <button class="primary" id="au-go">Sign in</button>
+      <span class="muted" id="au-err"></span>
+    </div>
+    <div class="auth-switch">
+      <span id="au-toggle-text">New here?</span>
+      <a href="#" id="au-toggle">Create an account</a>
+    </div>
+  </div>
+</div>
+
+<!-- App -->
+<div id="app" style="display:none">
+<header>
+  <div class="h-left">
+    <h1>Project Architect</h1>
+    <p>Describe an idea. Approve or refine each stage — nothing advances without your sign-off.</p>
+  </div>
+  <div class="h-right">
+    <button id="newproj">+ New</button>
+    <span class="who" id="who"></span>
+    <button id="logout">Sign out</button>
+  </div>
+</header>
+<div class="layout">
+  <aside class="side">
+    <div class="side-h">History</div>
+    <div id="history"></div>
+  </aside>
+  <main>
+    <div class="pipe" id="pipe"></div>
+
+    <div class="start" id="start">
+      <div class="hero">
+        <div class="hero-badge">✦ Project Architect</div>
+        <h2 class="hero-title">What do you want to build?</h2>
+        <p class="hero-sub">Describe your idea and I'll interview you, then design, plan, and implement it — nothing advances without your sign-off.</p>
+        <div class="composer">
+          <textarea id="idea" rows="1" placeholder="Message Project Architect…  e.g. a service that transcribes new podcast episodes and emails me a summary"></textarea>
+          <button class="primary send-btn" id="go" title="Start" aria-label="Start">↑</button>
+        </div>
+        <div class="hint-line"><span class="muted" id="hint"></span></div>
+        <div class="model-row">
+          <label class="muted" for="model-pick">Model</label>
+          <select id="model-pick" title="Which model runs this project">
+            <option value="">NVIDIA Nemotron · open-source (default)</option>
+            <option value="nvidia|nvidia/nemotron-3.5-lightning-30b-a3b">NVIDIA Nemotron Lightning 30B · fast</option>
+            <option value="groq|llama-3.3-70b-versatile">Groq · Llama 3.3 70B</option>
+            <option value="ollama|mistral">Ollama · Mistral (local backup)</option>
+          </select>
+        </div>
+        <div class="suggest" id="suggest"></div>
+      </div>
+    </div>
+
+    <div id="feed"></div>
+  </main>
+</div>
+</div>
+
+<!-- Global busy overlay -->
+<div id="busy-overlay"></div>
+
+<script>
+const STAGES = ["discovery","architect","implementer","builder"];
+const STAGE_LABEL = {discovery:"Product & Scrum · Spec", architect:"Architect · Design", implementer:"Developer · Tasks", builder:"Tester · Build & Verify"};
+const STAGE_GATE = {discovery:"Gate 1 — spec approved", architect:"Gate 2 — design traced", implementer:"Gate 2b — tasks traced", builder:"Gate 3 — tests prove the spec"};
+const stageSlug = (s)=> s==="architect" ? "system-design" : (s==="builder" ? "build" : s);
+const $ = (s)=>document.querySelector(s);
+let threadId = null;
+let currentStage = "discovery";   // tracks the active stage for live-progress wiring
+
+function md(t){ return t ? marked.parse(t) : ""; }
+
+// Turn ```mermaid code blocks into rendered diagrams (dynamic, idempotent).
+// Repair common LLM Mermaid mistakes so diagrams render reliably.
+// Returns {src, diagType} so the caller can pick a fallback strategy.
+function sanitizeMermaid(src){
+  let s = (src||"").trim();
+  // 0) strip a stray leading/trailing fence if the LLM kept it
+  s = s.replace(/^```(?:mermaid)?\s*/i, "").replace(/```\s*$/,"");
+  s = s.replace(/[\u201C\u201D]/g,'"').replace(/[\u2018\u2019]/g,"'");        // smart quotes -> ascii
+  s = s.replace(/[\u2013\u2014]/g,"-");                                       // en/em dash -> hyphen
+  s = s.replace(/\r/g,"");
+  s = s.replace(/\|\s*>/g, "|");                            // bad edge close  -->|x|>  ->  -->|x|
+
+  const diagType = (s.match(/^\s*(flowchart|graph|erDiagram|sequenceDiagram|classDiagram|stateDiagram|gantt|pie|mindmap)\b/i)||[])[1]?.toLowerCase() || "flow";
+
+  if(diagType==="erdiagram"){
+    // ER diagrams are sensitive — normalise entity names to UPPER_SNAKE and
+    // keep attribute lines as `type name` with no trailing annotations.
+    s = s.replace(/(\w+)\s*\{/g, (m,name)=> name.toUpperCase()+" {");
+    // relationship lines: A ||--o{ B : label  -> quote nothing, but strip parens
+    s = s.replace(/^\s*([A-Z0-9_]+)\s*(\|\||\}\|)\s*(-{0,2}o?\{?)\s*([A-Z0-9_]+)\s*:\s*(.+)$/gm,
+      (m,a,rel1,card,b,label)=> `${a} ${rel1}${card} ${b} : ${label.replace(/[()]/g,"")}`);
+    // attribute lines: strip "PK"/"FK"/comments that break parsing and wrap type first
+    s = s.replace(/^\s+([A-Za-z_][\w]*)\s+([\w_]+)(\s+.*)?$/gm,
+      (m,type,name)=> `  ${type.replace(/[()]/g,"")} ${name}`);
+    // remove any blank lines inside {} blocks (mermaid erDiagram hates them)
+    s = s.replace(/(\{[^}]*?)\n\s*\n/gm, "$1\n");
+  } else {
+    // Flowchart / generic graph sanitisation
+    // quote edge labels so parentheses / slashes / special chars don't break the parser
+    s = s.replace(/(--?>|---|-\.->|==>|--)\s*\|\s*([^|]*?)\s*\|/g,
+                  (m, arrow, label) => `${arrow}|"${label.replace(/["()<>]/g,"").trim()}"|`);
+    // quote [node labels] so parentheses / slashes / colons inside can't break the parser
+    s = s.replace(/\[([^\]\n]+)\]/g, (m,p)=> /^".*"$/.test(p.trim())? m : `["${p.replace(/["]/g,'').trim()}"]`);
+    // quote (round) node labels too
+    s = s.replace(/\(([^()\n]+)\)/g, (m,p)=> /^\d+$/.test(p.trim()) ? m : `("${p.replace(/["]/g,'').trim()}")`);
+    // collapse repeated blank lines
+    s = s.replace(/\n{3,}/g, "\n\n");
+  }
+  return s;
+}
+
+let __mmId = 0;
+async function tryRenderMermaid(id, src){
+  // Try the exact source first, then progressively stripped fallbacks.
+  const attempts = [src];
+  // Fallback 1: remove everything in parentheses (common breaker)
+  const minimal = src.replace(/\([^)]*\)/g, "").replace(/\s{2,}/g," ").trim();
+  if(minimal !== src) attempts.push(minimal);
+  // Fallback 2: keep only the structural skeleton (drop edge labels entirely)
+  const skeleton = src
+    .replace(/\|[^|]*\|/g,"")          // drop |labels|
+    .replace(/\[[^\]]*\]/g, "[node]")  // generic node labels
+    .replace(/\([^)]*\)/g, "(node)")
+    .replace(/\s{2,}/g," ").trim();
+  if(skeleton !== src && skeleton !== minimal) attempts.push(skeleton);
+
+  let lastErr = null;
+  for(const candidate of attempts){
+    try{
+      const { svg } = await window.__mermaid.render(id, candidate);
+      return { svg, degraded: candidate !== src };
+    }catch(e){ lastErr = e; }
+  }
+  return { svg: null, degraded: true, error: lastErr };
+}
+
+async function renderMermaid(root){
+  if(!window.__mermaid) return;
+  const blocks = root.querySelectorAll("code.language-mermaid, code.lang-mermaid");
+  for(const code of blocks){
+    const src = sanitizeMermaid(code.textContent);
+    const host = document.createElement("div");
+    host.className = "mermaid-wrap";
+    const { svg, degraded, error } = await tryRenderMermaid("mm" + (++__mmId), src);
+    if(svg){
+      host.innerHTML = svg;
+      if(degraded){
+        const note = document.createElement("div");
+        note.className = "mermaid-note";
+        note.textContent = "⚠ Simplified diagram (LLM output had syntax issues)";
+        host.prepend(note);
+      }
+    }else{
+      host.innerHTML = `<div class="mermaid-err">⚠ Diagram could not render — showing source:</div>`;
+      const pre = document.createElement("pre"); pre.textContent = code.textContent; host.appendChild(pre);
+    }
+    const pre = code.closest("pre") || code;
+    pre.replaceWith(host);
+  }
+}
+
+// --- Live-updating document: reveal sections progressively, render diagrams
+// as they appear, and visibly update in place on refine. -------------------
+const sleep = (ms)=>new Promise(r=>setTimeout(r,ms));
+
+function splitSections(text){
+  const t = (text||"").trim();
+  if(!t) return [];
+  return t.split(/\n(?=#{1,3}\s?)/g).map(s=>s.trim()).filter(Boolean);
+}
+
+async function renderLive(bodyEl, content, opts={}){
+  if(!bodyEl) return;
+  if(opts.update){
+    const card = bodyEl.closest(".card");
+    if(card){ card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash"); }
+  }
+  bodyEl.innerHTML = "";
+  const parts = splitSections(content);
+  for(const part of parts){
+    const sec = document.createElement("div");
+    sec.className = "sec";
+    sec.innerHTML = md(part);
+    bodyEl.appendChild(sec);
+    await renderMermaid(sec);                 // render diagrams the moment their section lands
+    requestAnimationFrame(()=>sec.classList.add("in"));
+    await sleep(80);
+  }
+}
+
+// Pull a clean display domain out of a result URL (for favicon + label).
+function domainOf(url){
+  try{ return new URL(url).hostname.replace(/^www\./,''); }catch(e){ return ""; }
+}
+const esc = (s)=>(s||'').replace(/[<>&]/g, c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+
+// Render the live web resources this stage used, as clickable result cards.
+function renderResources(container, items){
+  if(!container || !items || !items.length) return;
+  const host = document.createElement("div");
+  host.className = "res";
+  const eng = esc(items[0].engine || 'search');
+  host.innerHTML = `<div class="res-h"><span class="res-dot"></span>`
+    + `Sourced live from the web — ${items.length} result${items.length>1?'s':''}`
+    + `<span class="res-eng">via ${eng}</span>`
+    + `<button class="res-toggle" title="Minimize / maximize">▾ Minimize</button></div>`
+    + `<div class="res-body"></div>`;
+  const body = host.querySelector(".res-body");
+  items.forEach((r, i)=>{
+    const dom = domainOf(r.url || "");
+    const a = document.createElement("a");
+    a.className = "res-item"; a.href = r.url || "#"; a.target = "_blank"; a.rel = "noopener";
+    const fav = dom
+      ? `<img class="res-fav" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(dom)}&sz=64" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`
+      : `<span class="res-fav"></span>`;
+    a.style.animationDelay = (i * 70) + "ms";            // staggered reveal
+    a.innerHTML = fav
+      + `<span class="res-main">`
+      +   `<span class="res-t">${esc(r.title) || esc(dom) || 'Untitled result'}</span>`
+      +   (dom ? `<span class="res-dom">${esc(dom)}</span>` : ``)
+      +   (r.snippet ? `<span class="res-s">${esc(r.snippet)}</span>` : ``)
+      + `</span>`
+      + `<span class="res-arrow">↗</span>`;
+    body.appendChild(a);
+  });
+  // minimize / maximize the web sources
+  const hdr = host.querySelector(".res-h"), tog = host.querySelector(".res-toggle");
+  hdr.onclick = (e)=>{
+    e.stopPropagation();
+    const collapsed = host.classList.toggle("collapsed");
+    tog.textContent = collapsed ? "▸ Maximize" : "▾ Minimize";
+  };
+  container.appendChild(host);
+}
+
+// Download an artifact as a real .md file.
+function downloadMd(stage, version, content){
+  const blob = new Blob([content], {type:"text/markdown"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${stageSlug(stage)}-v${version}.md`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// Render discovery questions as selectable option chips + an "Other" free-text
+// per question (like a guided form). Returns a collect() -> {text, answered}.
+function buildQuestions(host, questions){
+  if(!host) return ()=>({text:"", answered:false});
+  const state = questions.map(()=>({sel:new Set(), other:""}));
+  questions.forEach((q, qi)=>{
+    const multi = !!q.multi;
+    const block = document.createElement("div");
+    block.className = "q-block";
+    block.innerHTML = `<div class="q-text">${qi+1}. ${esc(q.question)}`
+      + (multi?` <span class="q-multi">(select all that apply)</span>`:``) + `</div>`;
+    const opts = document.createElement("div");
+    opts.className = "q-opts";
+    normOptions(q.options).forEach(o=>{
+      const chip = document.createElement("span");
+      chip.className = "q-opt"; chip.textContent = o;
+      chip.onclick = ()=>{
+        const s = state[qi].sel;
+        if(multi){
+          if(s.has(o)){ s.delete(o); chip.classList.remove("sel"); }
+          else { s.add(o); chip.classList.add("sel"); }
+        } else {
+          s.clear(); opts.querySelectorAll(".q-opt").forEach(x=>x.classList.remove("sel"));
+          s.add(o); chip.classList.add("sel");
+        }
+      };
+      opts.appendChild(chip);
+    });
+    block.appendChild(opts);
+    const other = document.createElement("div");
+    other.className = "q-other";
+    other.innerHTML = `<label>Other:</label>`;
+    const inp = document.createElement("input");
+    inp.type = "text"; inp.placeholder = "type your own answer…";
+    inp.oninput = ()=>{ state[qi].other = inp.value; };
+    other.appendChild(inp);
+    block.appendChild(other);
+    host.appendChild(block);
+  });
+  return ()=>{
+    const lines = []; let answered = false;
+    questions.forEach((q, qi)=>{
+      const picks = [...state[qi].sel];
+      const other = state[qi].other.trim();
+      if(other) picks.push(other);
+      if(picks.length) answered = true;
+      lines.push(`${qi+1}. ${q.question}\n   → ${picks.length?picks.join("; "):"(skipped)"}`);
+    });
+    return {text: lines.join("\n"), answered};
+  };
+}
+
+function renderPipe(current, doneSet){
+  const labels = STAGE_LABEL;
+  const sub = {discovery:"PRD as REQ / AC / NFR spec",architect:"Design traced to every ID",implementer:"Tasks T-n tied to spec IDs",builder:"Code + tests that prove ACs"};
+  $("#pipe").innerHTML = STAGES.map((s, i)=>{
+    const cls = doneSet.has(s) ? "done" : (s===current ? "active" : "");
+    const tag = doneSet.has(s) ? "✓ done" : (s===current ? "in progress" : "pending");
+    const num = doneSet.has(s) ? "✓" : (i+1);
+    return `<div class="step ${cls}"><span class="tag">${tag}</span><div><span class="step-num">${num}</span><b>${labels[s]}</b></div><span class="step-sub">${sub[s]}</span></div>`;
+  }).join("");
+}
+
+function stageIndex(s){ return STAGES.indexOf(s); }
+
+function render(data){
+  threadId = data.thread_id;
+  $("#start").style.display = "none";    // always hide landing when rendering a project
+  $("#pipe").style.display = "";         // show the pipeline
+
+  // *** FIX: extract `st` from data — this was the main missing variable ***
+  const st = data.state || {};
+
+  const cur = data.stage || "discovery";
+  currentStage = cur;             // remember for the next respond()'s progress wiring
+  const done = new Set();
+  if(cur){ STAGES.forEach(s=>{ if(stageIndex(s) < stageIndex(cur)) done.add(s); }); }
+  if(data.status==="done") STAGES.forEach(s=>done.add(s));
+  renderPipe(data.status==="done"? null : cur, done);
+
+  const feed = $("#feed");
+  feed.innerHTML = "";
+  const sp = specPanel(data);
+  if(sp){ feed.insertAdjacentHTML("beforeend", sp); setTimeout(()=>wireSpecPanel(data), 0); }
+  const qp = qualityPanel(data);
+  if(qp) feed.insertAdjacentHTML("beforeend", qp);
+
+  // --- Discovery stage: conversational drill-down --------------------------
+  if(data.status==="awaiting_approval" && cur==="discovery"){
+    const conv = st.conversation||[];
+    let chat = "";
+    if(conv.length){
+      chat = `<div class="chat">` + conv.map(t=>
+        `<div class="bubble ${t.role}"><div class="who">${t.role==="agent"?"Architect":"You"}</div>${md(t.content)}</div>`
+      ).join("") + `</div>`;
+    }
+    const ready = data.mode==="ready";
+    const questions = (!ready && Array.isArray(data.questions)) ? data.questions : [];
+    const useOpts = questions.length > 0;
+    feed.insertAdjacentHTML("beforeend", `
+      ${chat}
+      <div class="card">
+        <div class="card-h">
+          <span class="s">Discovery ${ready?`<span class="badge ok-badge">requirements ready</span>`:`<span class="badge">interview</span>`}</span>
+          ${ready?`<span class="hgroup"><button class="dl" id="dl">↓ .md</button></span>`:``}
+        </div>
+        <div class="card-b" id="dbody"></div>
+        <div class="gate">
+          ${ready
+            ? `<div class="muted">Approve to lock these requirements and start the system design — or add more below.</div>`
+            : useOpts
+              ? `<div class="muted">Pick an option for each question — or choose <b>Other</b> and type your own.</div>`
+              : `<div class="muted">Answer the questions so the design is built on solid requirements.</div>`}
+          ${useOpts ? `<div id="qhost"></div>` : ``}
+          <textarea id="ans" placeholder="${ready?'Anything to add or change? (optional)':(useOpts?'Anything else to add? (optional)':'Type your answers…')}"></textarea>
+          <div class="row">
+            ${ready?`<button class="ok" id="approve">Approve → start design</button>`:``}
+            <button class="${useOpts?'ok':''}" id="send">${ready?'↻ Keep refining':'Send answers →'}</button>
+          </div>
+        </div>
+      </div>`);
+    let collectAnswers = null;
+    if(useOpts){
+      collectAnswers = buildQuestions($("#qhost"), questions);
+      renderResources($("#dbody"), (st.research||{})["discovery"]);
+    } else {
+      renderLive($("#dbody"), data.message || "", {update: conv.length>0})
+        .then(()=>renderResources($("#dbody"), (st.research||{})["discovery"]));
+    }
+    if(ready && $("#dl")) $("#dl").onclick = ()=>downloadMd("requirements", (st.requirements&&st.requirements.version)||1, data.message || "");
+    if(ready && $("#approve")) $("#approve").onclick = ()=>respond("approve");
+    const sendBtn = $("#send");
+    if(sendBtn) sendBtn.onclick = ()=>{
+      const notes = ($("#ans")||{}).value||"";
+      const trimmed = notes.trim();
+      if(useOpts){
+        const c = collectAnswers();
+        if(!c.answered && !trimmed){ if($("#ans")) $("#ans").focus(); return; }
+        respond("answer", {text: c.text + (trimmed?`\n\nAdditional notes: ${trimmed}`:"")});
+      } else {
+        if(!trimmed){ if($("#ans")) $("#ans").focus(); return; }
+        respond("answer", {text:trimmed});
+      }
+    };
+    return;
+  }
+
+  // --- Architect / Implementer stage: artifact card with approve/refine ----
+  if(data.status==="awaiting_approval" && data.artifact){
+    const hist = (st.refine_history||{})[cur]||[];
+    feed.insertAdjacentHTML("beforeend", `
+      <div class="card">
+        <div class="card-h">
+          <span class="s">${STAGE_LABEL[cur]||cur} ${hist.length?`<span class="badge">refined ×${hist.length}</span>`:""}</span>
+          <span class="hgroup"><button class="dl" id="dl">↓ .md</button><span class="v">v${data.artifact.version}</span></span>
+        </div>
+        <div class="card-b" id="abody"></div>
+        <div class="gate">
+          <div class="muted">Approve to advance, or describe what to change and regenerate.</div>
+          <textarea id="fb" placeholder="What should change? (leave empty to just approve)"></textarea>
+          <div class="row">
+            <button class="ok" id="approve">Approve →</button>
+            <button id="refine">↻ Refine</button>
+          </div>
+        </div>
+      </div>`);
+    if($("#dl")) $("#dl").onclick = ()=>downloadMd(cur, data.artifact.version, data.artifact.content);
+    if($("#approve")) $("#approve").onclick = ()=>respond("approve");
+    if($("#refine")) $("#refine").onclick = ()=>{
+      const fb = ($("#fb")||{}).value||"";
+      if(!fb.trim()){ if($("#fb")) $("#fb").focus(); return; }
+      respond("refine", {feedback:fb.trim()});
+    };
+    renderLive($("#abody"), data.artifact.content, {update: hist.length>0})
+      .then(()=>renderResources($("#abody"), (st.research||{})[cur]));
+
+  // --- Error state from backend (generation failed) ------------------------
+  } else if(data.status==="error"){
+    const msg = data.message || "Something went wrong while generating this stage.";
+    feed.insertAdjacentHTML("beforeend", `
+      <div class="card error-card">
+        <div class="card-h"><span class="s">${STAGE_LABEL[cur]||cur}</span><span class="v err-v">error</span></div>
+        <div class="card-b">
+          <div class="err-icon">⚠</div>
+          <p class="err-msg">${esc(msg)}</p>
+          <p class="muted">You can retry generation. If it keeps failing, check that an LLM API key is configured.</p>
+        </div>
+        <div class="gate">
+          <div class="row">
+            <button class="primary" id="retry">⟳ Retry generation</button>
+            <button id="reload">↻ Reload project</button>
+          </div>
+        </div>
+      </div>`);
+    if($("#retry")) $("#retry").onclick = ()=>respond("retry");
+    if($("#reload")) $("#reload").onclick = ()=>{ if(threadId) loadProj(threadId); };
+
+  // --- Awaiting approval but NO artifact (stage just started, no interrupt data yet) ---
+  } else if(data.status==="awaiting_approval" && !data.artifact && cur !== "discovery"){
+    feed.insertAdjacentHTML("beforeend",
+      `<div class="card gen-card"><div class="card-h"><span class="s">${STAGE_LABEL[cur]||cur}</span><span class="v">working</span></div>
+       <div class="card-b">
+         <div class="gen-pulse"></div>
+         <p class="muted">Generating this stage…</p>
+         <p class="muted small">This can take 30–90 seconds for large outputs. If nothing appears, use retry.</p>
+       </div>
+       <div class="gate"><div class="row">
+         <button class="primary" id="gen-retry">⟳ Retry</button>
+         <button id="gen-reload">↻ Reload</button>
+       </div></div></div>`);
+    if($("#gen-retry")) $("#gen-retry").onclick = ()=>respond("retry");
+    if($("#gen-reload")) $("#gen-reload").onclick = ()=>{ if(threadId) loadProj(threadId); };
+
+  // --- Done: all stages approved ---
+  } else if(data.status==="done"){
+    feed.insertAdjacentHTML("beforeend",
+      `<div class="done-msg">✓ All stages approved. Your idea is designed, implemented, built, and tested.</div>`);
+    if(st.architecture) feed.insertAdjacentHTML("beforeend",
+      `<div class="card"><div class="card-h"><span class="s">${STAGE_LABEL.architect}</span><span class="hgroup"><button class="dl" data-stage="architect" data-v="${st.architecture.version}">↓ .md</button><span class="v">v${st.architecture.version}</span></span></div><div class="card-b" id="arch-body"></div></div>`);
+    if(st.implementation) feed.insertAdjacentHTML("beforeend",
+      `<div class="card"><div class="card-h"><span class="s">${STAGE_LABEL.implementer}</span><span class="hgroup"><button class="dl" data-stage="implementer" data-v="${st.implementation.version}">↓ .md</button><span class="v">v${st.implementation.version}</span></span></div><div class="card-b" id="impl-body"></div></div>`);
+    if(st.build) feed.insertAdjacentHTML("beforeend",
+      `<div class="card"><div class="card-h"><span class="s">${STAGE_LABEL.builder}</span><span class="hgroup"><button class="dl" data-stage="builder" data-v="${st.build.version}">↓ .md</button><span class="v">final</span></span></div><div class="card-b" id="build-body"></div></div>`);
+    feed.querySelectorAll("button.dl").forEach(b=>{
+      const s = b.dataset.stage;
+      if(!s) return;
+      const art = st[s==="architect"?"architecture":(s==="builder"?"build":"implementation")];
+      if(art) b.onclick = ()=>downloadMd(s, art.version, art.content);
+    });
+    if(st.architecture) renderLive($("#arch-body"), st.architecture.content);
+    if(st.implementation) renderLive($("#impl-body"), st.implementation.content);
+    if(st.build) renderLive($("#build-body"), st.build.content);
+  }
+}
+
+function busy(on, msg){
+  // Update the global overlay
+  const overlay = $("#busy-overlay");
+  if(overlay){
+    if(on){
+      overlay.innerHTML = `<span class="spin"></span>${msg||"Working…"}`;
+      overlay.classList.add("visible");
+    } else {
+      overlay.classList.remove("visible");
+    }
+  }
+  // Also update the hint area if visible
+  const hint = $("#hint");
+  if(hint) hint.innerHTML = on ? `<span class="spin"></span>${msg||"Working…"}` : "";
+  // Disable/enable all buttons
+  document.querySelectorAll("button").forEach(b=>b.disabled=on);
+}
+
+// ---- auth-aware fetch ------------------------------------------------------
+let TOKEN = localStorage.getItem("pa_token") || "";
+function authHeaders(){
+  const h = {"Content-Type":"application/json"};
+  if(TOKEN) h["Authorization"] = "Bearer " + TOKEN;
+  return h;
+}
+async function api(path, opts){
+  opts = opts || {};
+  opts.headers = Object.assign(authHeaders(), opts.headers||{});
+  const r = await fetch(path, opts);
+  if(r.status === 401){ showAuth(); throw new Error("unauthorized"); }
+  return r;
+}
+
+// Live progress (SSE). EventSource can't send an Authorization header, so we
+// consume the stream with fetch()+ReadableStream and pass the bearer token via
+// authHeaders(). `since=-1` tails only NEW events (no stale replay on refine).
+async function streamProgress(tid, onEvent, signal){
+  let r;
+  try{
+    r = await fetch(`/api/projects/${tid}/progress?since=-1`,
+                    {headers: authHeaders(), signal});
+  } catch(e){ return; }            // aborted before connect, or network error
+  if(!r.ok || !r.body) return;
+  const reader = r.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  try{
+    while(true){
+      const {done, value} = await reader.read();
+      if(done) break;
+      buf += dec.decode(value, {stream:true});
+      let i;
+      while((i = buf.indexOf("\n\n")) >= 0){
+        const frame = buf.slice(0, i); buf = buf.slice(i + 2);
+        const line = frame.split("\n").find(l => l.startsWith("data:"));
+        if(!line) continue;
+        let evt;
+        try{ evt = JSON.parse(line.slice(5).trim()); } catch(_){ continue; }
+        if(evt.done) return;       // server closed after "…complete"/timeout
+        onEvent(evt);
+      }
+    }
+  } catch(e){ /* aborted when respond() resolved — expected */ }
+}
+
+// Which stage (if any) a respond() action will (re)generate, so we know when to
+// show the live agent feed. Discovery emits no agent progress, so we skip it.
+function genStageFor(action){
+  if(action === "approve"){
+    if(currentStage === "discovery") return "architect";
+    if(currentStage === "architect") return "implementer";
+    if(currentStage === "implementer") return "builder";
+    return null;                   // approving builder just finishes
+  }
+  if(action === "refine" || action === "retry"){
+    if(["architect","implementer","builder"].includes(currentStage)) return currentStage;
+  }
+  return null;
+}
+
+async function start(){
+  const idea = $("#idea").value.trim();
+  if(!idea){ $("#idea").focus(); return; }
+  // Optional model override from the dropdown: "provider|model" ("" = default).
+  const pick = (($("#model-pick")||{}).value || "").trim();
+  const [provider, model] = pick ? pick.split("|") : [null, null];
+  // For the local (Ollama) option, verify it's running + the model is pulled.
+  if(provider === "ollama"){
+    const chk = await checkOllama(model);
+    if(!chk.ok){ ollamaPopup(chk, model); return; }
+  }
+  busy(true,"Starting discovery…");
+  try{
+    const body = provider ? {idea, provider, model} : {idea};
+    const r = await api("/api/projects",{method:"POST",body:JSON.stringify(body)});
+    const data = await r.json();
+    if(!r.ok){
+      alert("Error starting project: " + (data.detail || "Unknown error"));
+      return;
+    }
+    $("#start").style.display="none";
+    render(data);
+    loadHistory();
+  } catch(e){
+    if(e.message !== "unauthorized") alert("Network error: " + e.message);
+  } finally { busy(false); }
+}
+
+// ---- Spec-driven panel ------------------------------------------------------
+// Deep agent: plan → research → draft → review panel → fix (kept best).
+// Options may arrive as a list serialised into one string ("['a', 'b']"),
+// as {label,value} objects, or nested — always render plain labels.
+function normOptions(v){
+  if(v==null) return [];
+  if(Array.isArray(v)) return [...new Set(v.flatMap(normOptions))].slice(0,4);
+  if(typeof v==="object") return normOptions(v.label||v.text||v.value||"");
+  let s = String(v).trim();
+  if(s.startsWith("[")){
+    try{ return normOptions(JSON.parse(s)); }catch(e){}
+    try{ return normOptions(JSON.parse(s.replace(/'/g,'"'))); }catch(e){}
+    return s.replace(/^\[|\]$/g,"").split(/['"]\s*,\s*['"]/).map(x=>x.replace(/^['"\s]+|['"\s]+$/g,"")).filter(Boolean);
+  }
+  s = s.replace(/^['"]+|['"]+$/g,"");
+  return s?[s]:[];
+}
+
+function qualityPanel(data){
+  const q = (data.state&&data.state.quality)||{};
+  const stage = data.stage, r = q[stage] || q[Object.keys(q).pop()];
+  if(!r || !(r.rounds||[]).length) return "";
+  const sevc = {high:"#e5484d", medium:"#f5a524", low:"#8b8d98"};
+  const rounds = r.rounds.map(x=>`<span class="idtag" title="${esc(x.summary||'')}">R${x.round}: ${x.score}/10${x.kept===false?' (discarded)':''}</span>`).join(" ");
+  const last = r.rounds[r.rounds.length-1]||{}, sc = last.scores||{};
+  const bars = Object.entries(sc).map(([k,v])=>`<div class="m ${v<8?'low':''}"><div class="lbl">${esc(k)}</div><b>${v}/10</b><div class="bar"><i style="width:${v*10}%"></i></div></div>`).join("");
+  const issues = (r.open_issues||[]).map(i=>`<li><b style="color:${sevc[i.severity]||'#8b8d98'}">${esc(i.severity||'')}</b> · <i>${esc(i.reviewer||'')}</i> · ${esc(i.where||'')}: ${esc(i.problem||'')}<br><small>→ ${esc(i.fix||'')}</small></li>`).join("");
+  const src = (r.sources||[]).map((s,n)=>`<li>[S${n+1}] <a href="${esc(s.url||'')}" target="_blank" rel="noopener noreferrer">${esc(s.title||s.url||'')}</a></li>`).join("");
+  const todos = ((r.plan||{}).todos||[]).map(t=>`<li>${esc(t)}</li>`).join("");
+  const ok = r.passed;
+  return `<div class="card spec-card" style="padding:12px 14px"><div class="spec-gate ${ok?'pass':'warn'}"><b>${ok?'✓':'⚠'} Deep agent quality — ${r.final_score??last.score}/10</b>
+    <div><small>Plan → Web research → Draft → Review panel → Fix (best kept) · rounds: ${rounds}</small></div></div>
+    <div class="spec-cov">${bars}</div>
+    ${issues?`<details open><summary>Open review issues (${(r.open_issues||[]).length})</summary><ul>${issues}</ul></details>`:'<div><small>No open review issues.</small></div>'}
+    ${todos?`<details><summary>Planner's todo list</summary><ul>${todos}</ul></details>`:''}
+    ${src?`<details><summary>Web sources used (${(r.sources||[]).length})</summary><ul>${src}</ul></details>`:''}</div>`;
+}
+
+function specPanel(data){
+  const sp = data.spec; if(!sp || !(sp.rows||[]).length) return "";
+  const cov = sp.coverage||{}, g = data.gate;
+  const m = (k,l)=>{ const c=cov[k]||{covered:0,total:0,pct:0};
+    return `<div class="m ${c.pct<100?'low':''}"><div class="lbl">${l}</div><b>${c.covered}/${c.total}</b>
+      <div class="bar"><i style="width:${c.pct}%"></i></div></div>`; };
+  const reqs = (sp.spec&&sp.spec.reqs||[]).length, nfrs=(sp.spec&&sp.spec.nfrs||[]).length;
+  let gate = "";
+  if(g && data.status==="awaiting_approval"){
+    const stage = data.stage;
+    if(!g.ok) gate = `<div class="spec-gate block"><b>⛔ ${STAGE_GATE[stage]||"Gate"} — blocked</b>
+        <ul>${g.blocking.map(b=>`<li>${esc(b)}</li>`).join("")}</ul>
+        <div class="row"><button class="ok" id="spec-fix">↻ Auto-fix (refine with the gate report)</button>
+        <button id="spec-override">Override &amp; approve (audited)</button></div></div>`;
+    else gate = `<div class="spec-gate pass"><b>✓ ${STAGE_GATE[stage]||"Gate"} — passes</b></div>`;
+    if((g.warnings||[]).length) gate += `<div class="spec-gate warn"><b>Warnings</b><ul>${g.warnings.map(w=>`<li>${esc(w)}</li>`).join("")}</ul></div>`;
+  }
+  const yn = v=>`<td class="${v?'y':'n'}">${v?'✓':'✗'}</td>`;
+  const hist = (data.state&&data.state.spec_changes)||[], last = hist[hist.length-1];
+  const tagFor = id=>{
+    if(!last) return "";
+    if((last.added||[]).includes(id)) return `<span class="idtag new">NEW v${last.version}</span>`;
+    if((last.changed||[]).includes(id)) return `<span class="idtag chg">CHANGED v${last.version}</span>`;
+    return "";
+  };
+  const histHtml = hist.length ? `<div class="cr-hist"><b>Requirement changes</b><ul>${hist.map(h=>
+     `<li><b>Spec v${h.version}</b> — ${esc(h.change)} <span class="muted">(${esc(h.by||"")}, from ${esc(h.from_stage||"")})</span>
+      ${(h.added||[]).length?`<span class="idtag new">+${h.added.length}</span>`:""}${(h.changed||[]).length?`<span class="idtag chg">~${h.changed.length}</span>`:""}${(h.removed||[]).length?`<span class="idtag stale">−${h.removed.length}</span>`:""}
+      ${h.override?`<span class="idtag stale">lint override</span>`:""}</li>`).join("")}</ul></div>` : "";
+  const rows = sp.rows.map(r=>`<tr><td><b>${esc(r.id)}</b>${tagFor(r.id)}</td><td>${esc(r.text)}</td>${yn(r.design)}${yn(r.plan)}
+     <td class="${r.tests.length?'y':'n'}">${r.tests.length?r.tests.map(t=>`<code>${esc(t)}</code>`).join("<br>"):'✗'}</td>
+     <td class="${r.verified?'y':''}">${r.verified?'✓':'—'}</td></tr>`).join("");
+  return `<div class="card spec-card">
+    <div class="card-h"><span class="s">Spec &amp; Traceability <span class="badge">${reqs} REQ · ${sp.rows.length-nfrs} AC · ${nfrs} NFR</span></span>
+      <span class="hgroup">${data.stage!=="discovery"||data.status==="done"?`<button class="dl" id="spec-change" title="Dynamic requirements: change the spec and re-run from the Architect">± Change requirement</button>`:""}
+      <button class="dl" id="spec-export" title="docs/sdlc/<slug>/ — continue with /sdlc in Claude Code">↓ Export spec (.zip)</button></span></div>
+    <div class="card-b">
+      <div class="spec-cov">${m("design","Design")}${m("plan","Tasks")}${m("tests","Tests")}${m("verified","Verified")}</div>
+      ${gate}
+      <details ${g&&!g.ok?'open':''}><summary class="muted">Traceability matrix (spec → design → tasks → tests)</summary>
+      <table class="trace"><thead><tr><th>ID</th><th>Requirement (EARS)</th><th>Design</th><th>Task</th><th>Test</th><th>Verified</th></tr></thead>
+      <tbody>${rows}</tbody></table></details>
+      ${histHtml}
+    </div></div>`;
+}
+
+function changeDialog(){
+  const ov = document.createElement("div"); ov.className = "cr-ov";
+  ov.innerHTML = `<div class="cr">
+    <h3>± Change a requirement</h3>
+    <div class="muted">Describe the new or changed need in plain language. The Product &amp; Scrum agent updates the spec with stable IDs; you review the impact before anything is re-run.</div>
+    <textarea id="cr-text" placeholder="e.g. Students must be able to retake a quiz up to 3 times; only the best score counts"></textarea>
+    <div id="cr-out"></div>
+    <div class="row"><button id="cr-cancel">Cancel</button><button class="ok" id="cr-preview">Preview impact →</button></div>
+  </div>`;
+  document.body.appendChild(ov); document.body.classList.add("modal-open");
+  const close = ()=>{ ov.remove(); document.body.classList.remove("modal-open"); };
+  ov.querySelector("#cr-cancel").onclick = close;
+  let proposed = null, changeText = "";
+  ov.querySelector("#cr-preview").onclick = async ()=>{
+    changeText = ov.querySelector("#cr-text").value.trim();
+    if(!changeText){ ov.querySelector("#cr-text").focus(); return; }
+    const btn = ov.querySelector("#cr-preview"); btn.disabled = true; btn.textContent = "Analysing impact…";
+    try{
+      const r = await api(`/api/projects/${threadId}/change/preview`, {method:"POST", body: JSON.stringify({change: changeText})});
+      const d = await r.json();
+      if(!r.ok){ ov.querySelector("#cr-out").innerHTML = `<div class="spec-gate block">${esc(typeof d.detail==="string"?d.detail:JSON.stringify(d.detail))}</div>`; return; }
+      proposed = d.proposed; const im = d.impact;
+      const li = (arr, f)=> arr.length ? `<ul>${arr.map(f).join("")}</ul>` : `<div class="muted">none</div>`;
+      const st = im.stale, blocks = im.lint.filter(x=>x.level==="block");
+      ov.querySelector("#cr-out").innerHTML = `
+        <div class="imp">
+          <div><b><span class="idtag new">Added</span></b>${li(im.added, x=>`<li><b>${esc(x.id)}</b> ${esc(x.new)}</li>`)}</div>
+          <div><b><span class="idtag chg">Changed</span></b>${li(im.changed, x=>`<li><b>${esc(x.id)}</b> <span class="old">${esc(x.old)}</span><br>${esc(x.new)}</li>`)}</div>
+          <div><b><span class="idtag stale">Withdrawn</span></b>${li(im.removed, x=>`<li><b>${esc(x.id)}</b> <span class="old">${esc(x.old)}</span></li>`)}</div>
+        </div>
+        <div class="spec-gate warn"><b>Downstream impact</b> — artifacts that will be revised:
+          <ul><li>Design rows: ${esc(st.design.join(", ")||"none")}</li><li>Tasks: ${esc(st.plan.join(", ")||"none")}</li><li>Tests: ${esc(st.tests.join(", ")||"none")}</li>
+          <li>New IDs ${esc(im.added.map(x=>x.id).join(", ")||"—")} will be added to the design, tasks and tests.</li></ul></div>
+        ${im.no_op?`<div class="spec-gate block">The agent found no requirement change in this request — rephrase it.</div>`:""}
+        ${blocks.length?`<div class="spec-gate block"><b>⛔ Spec lint</b><ul>${blocks.map(b=>`<li>${esc(b.id)}: ${esc(b.msg)}</li>`).join("")}</ul></div>`:`<div class="spec-gate pass">✓ The updated spec passes Gate 1</div>`}
+        <details><summary class="muted">Updated spec v${d.from_version+1}</summary><pre>${esc(proposed)}</pre></details>`;
+      const row = ov.querySelector(".row");
+      if(!im.no_op && !row.querySelector("#cr-apply")){
+        row.insertAdjacentHTML("beforeend", `<button class="ok" id="cr-apply">Apply → re-run from Architect</button>`);
+        row.querySelector("#cr-apply").onclick = ()=>{ close(); applyChange(changeText, proposed, blocks.length>0); };
+      }
+    } catch(e){ if(e.message!=="unauthorized") alert("Network error: "+e.message); }
+    finally { btn.disabled = false; btn.textContent = "Preview impact →"; }
+  };
+}
+
+async function applyChange(change, proposed, needsOverride){
+  if(needsOverride && !confirm("The updated spec fails the spec lint. Apply anyway? The override is written to the audit log.")) return;
+  const tid = threadId, feed = $("#feed");
+  feed.innerHTML = `<div class="card gen-card"><div class="card-h"><span class="s">${STAGE_LABEL.architect}</span><span class="v">revising for the change</span></div>
+    <div class="card-b"><div class="gen-pulse"></div><p class="muted">Spec updated — the Architect is revising the design for the changed requirements:</p><ul class="live-log" id="live-log"></ul></div></div>`;
+  const logEl = $("#live-log"), seen = new Set();
+  const ctrl = new AbortController();
+  const streaming = streamProgress(tid, evt=>{
+    if(!logEl || seen.has(evt.seq)) return; seen.add(evt.seq);
+    const li = document.createElement("li"); li.textContent = (evt.agent && evt.agent!=="system" ? evt.agent+": " : "") + (evt.message||"");
+    logEl.appendChild(li);
+  }, ctrl.signal);
+  try{
+    const r = await api(`/api/projects/${tid}/change/apply`, {method:"POST", body: JSON.stringify({change, proposed, override: !!needsOverride})});
+    const d = await r.json();
+    if(!r.ok){ await handleRespondError(r, d); return; }
+    render(d); loadHistory();
+  } catch(e){ if(e.message!=="unauthorized") alert("Network error: "+e.message); }
+  finally { ctrl.abort(); try{ await streaming; }catch(_){} }
+}
+
+function wireSpecPanel(data){
+  if($("#spec-change")) $("#spec-change").onclick = changeDialog;
+  if($("#spec-export")) $("#spec-export").onclick = async ()=>{
+    const r = await api(`/api/projects/${threadId}/spec/export`);
+    if(!r.ok){ popup("Export failed", "Could not export the spec."); return; }
+    const b = await r.blob(), a = document.createElement("a");
+    const cd = r.headers.get("Content-Disposition")||""; const m = cd.match(/filename="([^"]+)"/);
+    a.href = URL.createObjectURL(b); a.download = m?m[1]:"spec-sdlc.zip"; a.click(); URL.revokeObjectURL(a.href);
+  };
+  const g = data.gate||{};
+  if($("#spec-fix")) $("#spec-fix").onclick = ()=>{
+    if(data.stage==="discovery") respond("answer", {text: g.fix});
+    else respond("refine", {feedback: g.fix});
+  };
+  if($("#spec-override")) $("#spec-override").onclick = ()=>{
+    if(confirm("Approve although the spec gate is blocked? The override is written to the audit log.")) respond("approve", {override:true});
+  };
+}
+
+// 409 from the server's spec gate → re-render the project and explain why.
+async function handleRespondError(r, data){
+  const d = data && data.detail;
+  if(r.status===409 && d && d.error==="spec_gate"){
+    if(threadId) await loadProj(threadId);
+    popup("Spec gate blocked approval",
+      `<p>The ${esc(STAGE_GATE[d.stage]||d.stage)} check failed:</p><ul>${(d.blocking||[]).map(b=>`<li>${esc(b)}</li>`).join("")}</ul>
+       <p class="muted">Use <b>Auto-fix</b> in the Spec panel to regenerate against the gate report.</p>`);
+    return;
+  }
+  alert("Error: " + (typeof d==="string" ? d : JSON.stringify(d||"Unknown error")));
+}
+
+async function respond(action, opts){
+  opts = opts || {};
+  const genStage = genStageFor(action);
+  if(genStage) return respondWithProgress(action, opts, genStage);
+
+  const msg = action==="approve" ? "Advancing…" : action==="answer" ? "Thinking…" : "Regenerating…";
+  busy(true, msg);
+  try{
+    const r = await api(`/api/projects/${threadId}/respond`,{method:"POST",
+      body:JSON.stringify({action, feedback:opts.feedback||null, text:opts.text||null, override:!!opts.override})});
+    const data = await r.json();
+    if(!r.ok){ await handleRespondError(r, data); return; }
+    render(data);
+    loadHistory();
+  } catch(e){
+    if(e.message !== "unauthorized") alert("Network error: " + e.message);
+  } finally { busy(false); }
+}
+
+// Generating-stage variant of respond(): shows a live agent feed instead of the
+// blocking overlay, streaming progress events while the (synchronous) respond
+// request runs, then renders the final artifact.
+async function respondWithProgress(action, opts, genStage){
+  const tid = threadId;
+  const feed = $("#feed");
+  feed.innerHTML =
+    `<div class="card gen-card"><div class="card-h">`+
+      `<span class="s">${STAGE_LABEL[genStage]||genStage}</span><span class="v">working</span>`+
+    `</div><div class="card-b">`+
+      `<div class="gen-pulse"></div>`+
+      `<p class="muted">Generating this stage — live agent activity:</p>`+
+      `<ul class="live-log" id="live-log"></ul>`+
+    `</div></div>`;
+  const logEl = $("#live-log");
+  const seen = new Set();
+  const onEvent = (evt)=>{
+    if(!logEl || seen.has(evt.seq)) return;
+    seen.add(evt.seq);
+    const who = (evt.agent && evt.agent !== "system") ? `<b>${evt.agent}:</b> ` : "";
+    const li = document.createElement("li");
+    li.innerHTML = who + String(evt.message||"").replace(/</g,"&lt;");
+    logEl.appendChild(li);
+    logEl.scrollTop = logEl.scrollHeight;
+  };
+
+  const ctrl = new AbortController();
+  const streaming = streamProgress(tid, onEvent, ctrl.signal);
+  try{
+    const r = await api(`/api/projects/${tid}/respond`,{method:"POST",
+      body:JSON.stringify({action, feedback:opts.feedback||null, text:opts.text||null, override:!!opts.override})});
+    const data = await r.json();
+    if(!r.ok){ await handleRespondError(r, data); return; }
+    render(data);
+    loadHistory();
+  } catch(e){
+    if(e.message !== "unauthorized") alert("Network error: " + e.message);
+  } finally {
+    ctrl.abort();                  // stop the stream once respond() has returned
+    try{ await streaming; } catch(_){}
+  }
+}
+
+// ---- history ---------------------------------------------------------------
+async function loadHistory(){
+  try{
+    const r = await api("/api/projects");
+    const data = await r.json();
+    if(!r.ok) return;
+    const projects = data.projects || [];
+    $("#history").innerHTML = projects.map(p=>
+      `<div style="position:relative; width: 100%; display: block;">
+        <button class="hist-item ${p.thread_id===threadId?'active':''}" data-id="${p.thread_id}" style="padding-right: 36px; width: 100%;">
+          <div class="hist-idea">${(p.idea||'untitled').replace(/</g,'&lt;')}</div>
+          <div class="hist-meta">${p.status} · ${(p.updated_at||'').slice(0,10)}</div>
+        </button>
+        <button class="hist-del" data-id="${p.thread_id}" title="Delete project">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18"></path>
+            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+            <line x1="10" y1="11" x2="10" y2="17"></line>
+            <line x1="14" y1="11" x2="14" y2="17"></line>
+          </svg>
+        </button>
+      </div>`).join("") || `<div class="muted" style="padding:0 6px">No projects yet.</div>`;
+    
+    $("#history").querySelectorAll(".hist-item").forEach(b=>
+      b.onclick = ()=>loadProj(b.dataset.id));
+      
+    $("#history").querySelectorAll(".hist-del").forEach(b=>
+      b.onclick = (e)=>{
+        e.stopPropagation();
+        deleteProj(b.dataset.id);
+      });
+  }catch(e){}
+}
+
+async function deleteProj(tid){
+  if(!confirm("Are you sure you want to delete this project?")) return;
+  try{
+    const r = await api("/api/projects/"+tid, {method: "DELETE"});
+    if(r.ok){
+      if(threadId === tid) {
+        threadId = null;
+        $("#start").style.display="block";
+        $("#project").style.display="none";
+      }
+      loadHistory();
+    } else {
+      alert("Failed to delete project");
+    }
+  }catch(e){
+    alert("Error deleting: " + e.message);
+  }
+}
+
+async function loadProj(tid){
+  busy(true,"Loading project…");
+  try{
+    const r = await api("/api/projects/"+tid);
+    const data = await r.json();
+    if(!r.ok){
+      alert("Error loading project: " + (data.detail || "Unknown error"));
+      return;
+    }
+    $("#start").style.display="none";
+    render(data);
+    loadHistory();
+  } catch(e){
+    if(e.message !== "unauthorized") alert("Network error: " + e.message);
+  } finally { busy(false); }
+}
+
+function newProject(){
+  threadId = null;
+  $("#feed").innerHTML = "";
+  $("#idea").value = "";
+  $("#idea").style.height = "auto";
+  $("#hint").innerHTML = "";
+  $("#pipe").style.display = "none";   // chatbot landing: hide the pipeline
+  $("#start").style.display = "";
+  $("#idea").focus();
+  loadHistory();
+}
+
+// ---- auth screen -----------------------------------------------------------
+let authMode = "login";
+function showAuth(){ $("#auth").style.display="flex"; $("#app").style.display="none"; }
+function showApp(username){
+  $("#auth").style.display="none"; $("#app").style.display="";
+  $("#who").textContent = "@" + username;
+  newProject();
+}
+function toggleAuth(e){
+  if(e) e.preventDefault();
+  authMode = authMode==="login" ? "register" : "login";
+  $("#au-go").textContent = authMode==="login" ? "Sign in" : "Create account";
+  $("#au-toggle-text").textContent = authMode==="login" ? "New here?" : "Have an account?";
+  $("#au-toggle").textContent = authMode==="login" ? "Create an account" : "Sign in";
+  $("#au-err").textContent = "";
+}
+async function doAuth(){
+  const username = $("#au-user").value.trim(), password = $("#au-pass").value;
+  if(!username || !password){ $("#au-err").textContent = "enter username & password"; return; }
+  $("#au-err").textContent = ""; $("#au-go").disabled = true;
+  try{
+    const r = await fetch("/api/auth/"+(authMode==="login"?"login":"register"),{
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({username, password})});
+    const data = await r.json();
+    if(!r.ok){ $("#au-err").textContent = data.detail || "failed"; return; }
+    TOKEN = data.token; localStorage.setItem("pa_token", TOKEN);
+    showApp(data.username);
+  }catch(e){ $("#au-err").textContent = "network error"; }
+  finally{ $("#au-go").disabled = false; }
+}
+async function logout(){
+  try{ await api("/api/auth/logout",{method:"POST"}); }catch(e){}
+  TOKEN=""; localStorage.removeItem("pa_token"); showAuth();
+}
+
+// ---- chatbot composer behaviour --------------------------------------------
+const ideaEl = $("#idea");
+function autoGrow(){ ideaEl.style.height = "auto"; ideaEl.style.height = Math.min(ideaEl.scrollHeight, 220) + "px"; }
+ideaEl.addEventListener("input", autoGrow);
+ideaEl.addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); start(); } });
+const SUGGESTIONS = [
+  "A service that transcribes new podcast episodes and emails me a summary",
+  "A recruitment screening agent for HR",
+  "Turn a big course into micro-courses in Canvas",
+  "A PDF data-extractor API",
+];
+(function renderSuggestions(){
+  const host = $("#suggest"); if(!host) return;
+  host.innerHTML = SUGGESTIONS.map(s=>`<button class="suggest-chip">${s.replace(/</g,'&lt;')}</button>`).join("");
+  host.querySelectorAll(".suggest-chip").forEach((b,i)=>b.onclick=()=>{ ideaEl.value = SUGGESTIONS[i]; autoGrow(); ideaEl.focus(); });
+})();
+
+// ---- popup + local-model (Ollama) availability check -----------------------
+function popup(title, msgHtml){
+  const ov = document.createElement("div");
+  ov.className = "pa-popup-ov";
+  ov.innerHTML = `<div class="pa-popup">
+    <div class="pa-popup-h">${title}</div>
+    <div class="pa-popup-b">${msgHtml}</div>
+    <div class="pa-popup-f"><button class="primary" id="pa-popup-ok">Got it</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+  const close = ()=>ov.remove();
+  ov.querySelector("#pa-popup-ok").onclick = close;
+  ov.onclick = (e)=>{ if(e.target===ov) close(); };
+}
+
+// Is Ollama running locally AND is the requested model pulled?
+async function checkOllama(model){
+  try{
+    const r = await fetch("/api/providers/ollama/status");
+    const o = await r.json();
+    if(!r.ok || !o.available) return {ok:false, reason:"down"};
+    const want = (model||"mistral").toLowerCase();
+    const have = (o.models||[]).map(m=>String(m).toLowerCase());
+    const has = have.some(m=> m===want || m.startsWith(want+":") || m.startsWith(want));
+    return has ? {ok:true} : {ok:false, reason:"no-model", models:o.models||[]};
+  }catch(e){ return {ok:false, reason:"down"}; }
+}
+
+function ollamaPopup(chk, model){
+  const m = model || "mistral";
+  if(chk.reason === "no-model"){
+    popup("Local model not found",
+      `Ollama is running, but <b>${m}</b> isn't pulled yet.<br><br>`
+      + `Run this in a terminal, then try again:<br><code>ollama pull ${m}</code>`
+      + (chk.models && chk.models.length ? `<br><br><span class="muted">Installed: ${chk.models.join(", ")}</span>` : ""));
+  } else {
+    popup("Ollama isn't available",
+      `The local model option needs <b>Ollama</b> running on this machine.<br><br>`
+      + `1. Install it from <a href="https://ollama.com" target="_blank" rel="noopener">ollama.com</a> and start it.<br>`
+      + `2. Pull the lightweight model:<br><code>ollama pull ${m}</code><br><br>`
+      + `Until then, use <b>Groq · cloud</b>.`);
+  }
+}
+
+// Warn immediately when the user picks the local option but it isn't ready.
+(function wireModelPick(){
+  const pick = $("#model-pick"); if(!pick) return;
+  pick.addEventListener("change", async ()=>{
+    const v = pick.value || "";
+    if(!v.startsWith("ollama|")) return;
+    const model = v.split("|")[1];
+    const chk = await checkOllama(model);
+    if(!chk.ok){ ollamaPopup(chk, model); pick.value = ""; }  // revert to default
+  });
+})();
+
+// ---- wire up + boot --------------------------------------------------------
+$("#go").onclick = start;
+$("#au-go").onclick = doAuth;
+$("#au-toggle").onclick = toggleAuth;
+$("#au-pass").addEventListener("keydown", e=>{ if(e.key==="Enter") doAuth(); });
+$("#logout").onclick = logout;
+$("#newproj").onclick = newProject;
+
+(async function boot(){
+  if(TOKEN){
+    try{
+      const r = await fetch("/api/auth/me",{headers:authHeaders()});
+      if(r.ok){ showApp((await r.json()).username); return; }
+    }catch(e){}
+  }
+  showAuth();
+})();
+</script>
+</body>
+</html>

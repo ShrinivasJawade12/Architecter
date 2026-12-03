@@ -1,0 +1,29 @@
+{
+  "id": "poc",
+  "name": "POC Development Suite",
+  "version": "1.0.0",
+  "description": "Spec-driven delivery suite that takes an idea from PRD to tested code. Every role agent works from one shared spec (REQ-n / AC-n.m EARS / NFR-n) and passes a human approval gate.",
+  "spec_format": "spec-sdlc-kit (docs/sdlc/<slug>/)",
+  "model": { "default_provider": "nvidia", "default_model": "nvidia/nemotron-3-ultra-550b-a55b", "fallback_chain": ["nvidia", "groq", "groq2", "ollama"] },
+  "agents": [
+    { "role": "Product", "stage": "discovery", "ui_label": "Product & Scrum · Spec", "instructions": "routers/discovery.py (_DISCOVERY_SYSTEM + spec.DISCOVERY_CONTRACT)", "claude_agent": ".claude/agents/requirements-analyst.md", "output": "01-requirements.md", "gate": "Spec lint: every REQ has EARS acceptance criteria with SHALL; unique IDs" },
+    { "role": "Scrum", "stage": "discovery", "ui_label": "Product & Scrum · Spec", "instructions": "routers/discovery.py (_SPEC_WRITER)", "claude_agent": ".claude/agents/requirements-analyst.md", "output": "REQ-n user stories with AC-n.m", "gate": "(shares Gate 1)" },
+    { "role": "Architect", "stage": "architect", "ui_label": "Architect · Design", "instructions": "routers/architect.py (+ spec.DESIGN_CONTRACT)", "claude_agent": ".claude/agents/architect.md", "output": "02-design.md §Traceability", "gate": "Every AC/NFR mapped in the design's Traceability table" },
+    { "role": "Developer", "stage": "implementer", "ui_label": "Developer · Tasks", "instructions": "routers/implementer.py (+ spec.PLAN_CONTRACT)", "claude_agent": ".claude/agents/developer.md", "output": "Task breakdown T-n with Requirement→Task→Test table", "gate": "Every AC/NFR traced to a task" },
+    { "role": "Tester", "stage": "builder", "ui_label": "Tester · Build & Verify", "instructions": "routers/builder.py (+ spec.BUILD_CONTRACT)", "claude_agent": ".claude/agents/qa-engineer.md", "output": "Runnable code + tests named after AC IDs, 03-test-report.md", "gate": "Tests pass and reference spec IDs" },
+    { "role": "Reviewer / Security / Release", "stage": "kit (/sdlc review, release)", "ui_label": "—", "instructions": ".claude/agents/code-reviewer.md, security-auditor.md, release-manager.md", "claude_agent": ".claude/agents/", "output": "04-code-review.md, 05-security-review.md, 06-release-notes.md", "gate": "Kit Gate 3 (release)" },
+    { "role": "DevOps", "stage": "stretch", "ui_label": "—", "instructions": "templates/ci-github.yml → .github/workflows/sdlc-gate.yml", "claude_agent": "—", "output": "CI gate on the spec", "gate": "sdlc.sh ci" }
+  ],
+  "governance": {
+    "strict_gates": "SPEC_STRICT=1 — approve returns 409 until the gate passes; override is explicit and audited",
+    "auth": "Token auth; every project and decision is owned by and attributed to a user (audit log)",
+    "read_only_instructions": "Agent prompts live in code/.claude and are not editable from the UI",
+    "claude_code_hooks": "Source locked during requirements/design, secrets/lockfiles protected, cannot finish while tests fail"
+  },
+  "interfaces": {
+    "web_ui": "python app.py → http://127.0.0.1:8000",
+    "claude_skill": "/architect (.claude/skills/architect) — same API, same spec",
+    "cli": "python sdlc/scripts/architect_client.py",
+    "kit": "/sdlc, /sdlc-phase, /sdlc-status, /quick-review"
+  }
+}

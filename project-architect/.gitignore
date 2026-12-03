@@ -1,0 +1,16 @@
+# Runtime / generated
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets & local config
+.env
+
+# SQLite databases (now under data/)
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Builder stage: generated code workspaces (regenerated per run)
+workspaces/

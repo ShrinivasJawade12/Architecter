@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Project Architect — Interactive Showcase</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: false, theme: "dark", securityLevel: "loose" });
+  window.__mermaid = mermaid;
+</script>
+<style>
+:root{
+    --bg:#07080e; 
+    --panel:rgba(18, 20, 36, 0.7); 
+    --ink:#f3f4f6; 
+    --muted:#9ca3af;
+    --line:rgba(255, 255, 255, 0.08); 
+    --accent:linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+    --accent-color:#8b5cf6;
+    --accent-soft:rgba(139, 92, 246, 0.15);
+    --ok:#10b981; 
+    --warn:#f59e0b; 
+    --shadow:0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    background-image: 
+      radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.1) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.1) 0px, transparent 50%);
+    min-height:100vh;
+    zoom: 0.75;
+  }
+  header{
+    padding:20px 32px;
+    border-bottom:1px solid var(--line);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background:rgba(10, 11, 22, 0.8);
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+  }
+  header h1{
+    margin:0;
+    font-family:'Space Grotesk', sans-serif;
+    font-size:22px;
+    font-weight:700;
+    background:var(--accent);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+    letter-spacing:-0.5px;
+  }
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  main{max-width:960px;margin:0 auto;padding:26px 20px 80px}
+
+  /* pipeline */
+  .pipe{display:flex;gap:0;margin:0 0 36px;flex-wrap:wrap;align-items:stretch}
+  .step{
+    flex:1;
+    min-width:150px;
+    position:relative;
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:16px 18px;
+    background:var(--panel);
+    font-size:12px;
+    color:var(--muted);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    margin-right:-1px;
+  }
+  .step:not(:last-child)::after{
+    content:"";position:absolute;right:-7px;top:50%;width:14px;height:14px;
+    transform:translateY(-50%) rotate(45deg);z-index:2;
+    border-top:1px solid var(--line);border-right:1px solid var(--line);
+    background:var(--panel);
+  }
+  .step .step-num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:22px;height:22px;border-radius:7px;font-size:11px;font-weight:700;
+    background:rgba(255,255,255,0.06);color:var(--muted);margin-right:8px;
+    font-family:'Space Grotesk',sans-serif;transition:all .3s;
+  }
+  .step b{display:inline-block;color:var(--ink);font-size:14px;font-family:'Space Grotesk', sans-serif;vertical-align:middle}
+  .step .step-sub{display:block;margin-top:8px;line-height:1.45}
+  .step.active{
+    border-color:var(--accent-color);
+    background:var(--accent-soft);
+    box-shadow: 0 0 24px rgba(139, 92, 246, 0.25);
+    transform: translateY(-3px);
+    z-index:3;
+  }
+  .step.active .step-num{background:var(--accent-color);color:#fff;box-shadow:0 0 12px rgba(139,92,246,0.6)}
+  .step.done{
+    border-color:rgba(16, 185, 129, 0.3);
+    background:rgba(16, 185, 129, 0.05);
+  }
+  .step.done .step-num{background:var(--ok);color:#07080e}
+  .step .tag{font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:600}
+  .step.active .tag{color:#c084fc}
+  .step.done .tag{color:var(--ok)}
+
+  /* start — chatbot landing */
+  .hero{max-width:720px;margin:7vh auto 0;text-align:center;padding:0 12px}
+  .hero-badge{
+    display:inline-block;font-size:12px;font-weight:600;color:#c084fc;
+    background:var(--accent-soft);border:1px solid rgba(139,92,246,.25);
+    padding:6px 14px;border-radius:999px;margin-bottom:22px;
+  }
+  .hero-title{
+    font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:700;
+    margin:0 0 12px;letter-spacing:-.5px;
+    background:var(--accent);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  }
+  .hero-sub{color:var(--muted);font-size:15px;line-height:1.6;margin:0 auto 28px;max-width:560px}
+  .composer{
+    display:flex;align-items:flex-end;gap:10px;
+    background:rgba(15,17,30,0.92);border:1px solid var(--line);border-radius:24px;
+    padding:10px 10px 10px 20px;box-shadow:var(--shadow);
+    transition:border-color .2s, box-shadow .2s;
+  }
+  .composer:focus-within{border-color:var(--accent-color);box-shadow:0 0 0 4px rgba(139,92,246,.12)}
+  .composer textarea{
+    flex:1;border:none;background:transparent;color:var(--ink);font:inherit;font-size:15px;
+    resize:none;outline:none;max-height:220px;min-height:26px;padding:8px 0;line-height:1.5;
+  }
+  .send-btn{
+    flex:none;width:42px;height:42px;border-radius:14px;padding:0;font-size:19px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .hint-line{min-height:18px;margin-top:12px;text-align:center}
+  .model-row{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;font-size:13px}
+  .model-row select{
+    background:var(--panel);color:var(--ink);border:1px solid var(--line);
+    border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;outline:none;
+  }
+  .model-row select:hover{border-color:var(--accent-color)}
+  /* Generic popup / modal */
+  .pa-popup-ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;
+    align-items:center;justify-content:center;z-index:9999;backdrop-filter:blur(2px)}
+  .pa-popup{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    max-width:460px;width:90%;box-shadow:var(--shadow);overflow:hidden}
+  .pa-popup-h{padding:16px 20px;font-weight:700;font-size:15px;border-bottom:1px solid var(--line)}
+  .pa-popup-b{padding:18px 20px;font-size:13.5px;line-height:1.55;color:var(--ink)}
+  .pa-popup-b code{background:rgba(139,92,246,.14);padding:2px 6px;border-radius:6px;
+    font-size:12.5px;color:var(--ink)}
+  .pa-popup-b a{color:var(--accent-color)}
+  .pa-popup-f{padding:0 20px 18px;text-align:right}
+  .suggest{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:24px}
+  .suggest-chip{
+    font-size:13px;color:var(--ink);background:rgba(255,255,255,0.03);border:1px solid var(--line);
+    padding:9px 14px;border-radius:12px;cursor:pointer;transition:all .15s;
+  }
+  .suggest-chip:hover{border-color:var(--accent-color);background:rgba(139,92,246,0.08);transform:translateY(-1px)}
+  .row{display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap}
+
+  button{
+    font:inherit;
+    font-weight:500;
+    border:1px solid var(--line);
+    background:rgba(255,255,255,0.04);
+    padding:10px 20px;
+    border-radius:12px;
+    cursor:pointer;
+    color:var(--ink);
+    transition: all 0.2s;
+  }
+  button:hover{
+    background:rgba(255,255,255,0.08);
+    border-color:rgba(255,255,255,0.2);
+  }
+  button.primary{
+    background:var(--accent);
+    color:#fff;
+    border:none;
+    box-shadow: 0 4px 14px rgba(139, 92, 246, 0.4);
+  }
+  button.primary:hover{
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(139, 92, 246, 0.6);
+  }
+  button.ok{
+    background:var(--ok);
+    color:#fff;
+    border:none;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+  }
+  button.ok:hover{
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+  }
+  button:disabled{opacity:.4;cursor:not-allowed;transform:none !important;box-shadow:none !important}
+
+  /* History item internal layout */
+  .hist-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding-right: 40px; /* room for del button */
+  }
+  .hist-del {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 16px;
+    padding: 4px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+    line-height: 1;
+    z-index: 2;
+  }
+  .hist-del:hover {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.1);
+  }
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:20px;
+    box-shadow:var(--shadow);
+    margin:24px 0;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    overflow:hidden;
+    transition: all 0.3s;
+  }
+  .card-h{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:16px 24px;
+    border-bottom:1px solid var(--line);
+    background:rgba(255,255,255,0.02);
+  }
+  .card-h .s{
+    font-weight:700;
+    text-transform:capitalize;
+    font-family:'Space Grotesk', sans-serif;
+    font-size:16px;
+    letter-spacing:-0.2px;
+  }
+  .card-h .v{font-size:11px;color:var(--muted);background:rgba(255,255,255,0.06);padding:2px 8px;border-radius:6px}
+  .hgroup{display:flex;align-items:center;gap:12px}
+  button.dl{padding:6px 12px;font-size:11px;border-radius:8px;color:var(--muted)}
+  button.dl:hover{color:#a855f7;border-color:#a855f7}
+  .mermaid-wrap{
+    margin:18px 0;
+    padding:20px;
+    border:1px solid var(--line);
+    border-radius:16px;
+    background:rgba(10, 11, 22, 0.6);
+    text-align:center;
+    overflow:auto;
+  }
+  .mermaid-wrap svg{max-width:100%;height:auto}
+  .mermaid-err{color:var(--warn);font-size:13px;margin-bottom:6px}
+  .sec{opacity:0;transform:translateY(10px);transition:opacity .4s cubic-bezier(0.16, 1, 0.3, 1),transform .4s cubic-bezier(0.16, 1, 0.3, 1)}
+  .sec.in{opacity:1;transform:none}
+  .sec :first-child{margin-top:0}
+  @keyframes flash{0%{box-shadow:0 0 0 0 rgba(139,92,246,.5)}100%{box-shadow:0 0 0 12px rgba(139,92,246,0)}}
+  .card.flash{animation:flash 1s ease-out}
+  .updating{font-size:12px;color:var(--accent-color)}
+  .res{
+    margin:18px 0 6px;
+    padding:16px 18px;
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:linear-gradient(180deg, rgba(99,102,241,0.07), rgba(99,102,241,0.015));
+    position:relative;
+    overflow:hidden;
+  }
+  .res::before{
+    content:"";position:absolute;inset:0 0 auto 0;height:1px;
+    background:linear-gradient(90deg, transparent, rgba(139,92,246,.55), transparent);
+  }
+  .res-h{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--ink);cursor:pointer;user-select:none}
+  .res-toggle{
+    background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;
+    padding:3px 7px;border-radius:7px;line-height:1;margin-left:8px;transition:all .15s;
+  }
+  .res-toggle:hover{color:var(--ink);background:rgba(255,255,255,0.07)}
+  .res-body{transition:opacity .2s}
+  .res.collapsed .res-body{display:none}
+  .res.collapsed .res-h{margin-bottom:0}
+  .res-dot{
+    width:8px;height:8px;border-radius:50%;background:#34d399;flex:none;
+    box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:livepulse 1.8s infinite;
+  }
+  @keyframes livepulse{
+    0%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}
+    70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}
+    100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}
+  }
+  .res-eng{
+    margin-left:auto;font-weight:600;color:#c084fc;font-size:10px;text-transform:uppercase;
+    letter-spacing:.6px;background:var(--accent-soft);padding:4px 10px;border-radius:999px;
+    border:1px solid rgba(139,92,246,.25);
+  }
+  .res-item{
+    display:flex;gap:12px;align-items:flex-start;
+    padding:12px 14px;
+    border-radius:14px;
+    text-decoration:none;
+    color:inherit;
+    border:1px solid transparent;
+    background:rgba(255,255,255,0.015);
+    margin-top:9px;
+    opacity:0;
+    animation:resin .5s cubic-bezier(.16,1,.3,1) forwards;
+    transition:background .2s,border-color .2s,box-shadow .2s,transform .2s;
+  }
+  @keyframes resin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .res-item:hover{
+    background:rgba(99,102,241,0.1);
+    border-color:rgba(139,92,246,0.35);
+    box-shadow:0 8px 22px rgba(99,102,241,.14);
+    transform:translateY(-2px);
+  }
+  .res-fav{
+    width:30px;height:30px;border-radius:9px;flex:none;margin-top:2px;
+    background:rgba(255,255,255,0.06);object-fit:cover;border:1px solid var(--line);
+  }
+  .res-main{display:flex;flex-direction:column;min-width:0;flex:1}
+  .res-t{font-size:13.5px;color:#a5b4fc;font-weight:600;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .res-dom{font-size:11px;color:var(--muted);margin-top:2px}
+  .res-s{
+    font-size:12px;color:var(--muted);margin-top:5px;line-height:1.5;
+    display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .res-arrow{margin-left:6px;align-self:center;color:var(--muted);opacity:0;transition:opacity .2s,transform .2s}
+  .res-item:hover .res-arrow{opacity:1;transform:translateX(2px)}
+  .card-b{padding:24px 28px;overflow-wrap:anywhere;line-height:1.6;max-height:60vh;overflow-y:auto;}
+  .card-b :first-child{margin-top:0}
+  .card-b :last-child{margin-bottom:0}
+  .card-b pre{background:rgba(10, 11, 22, 0.8);padding:16px;border-radius:12px;overflow:auto;max-width:100%;border:1px solid var(--line)}
+  .card-b code{background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:6px;color:#fb7185;word-break:break-word}
+  .card-b pre code{background:none;padding:0;color:#e5e7eb;word-break:normal;white-space:pre}
+  .card-b h2{font-size:16px;margin-top:24px;border-bottom:1px solid var(--line);padding-bottom:6px;font-family:'Space Grotesk', sans-serif;}
+  .card-b h3{font-size:14.5px;margin-top:18px;color:#c4b5fd;font-family:'Space Grotesk', sans-serif;font-weight:600}
+  .card-b ul,.card-b ol{padding-left:22px;margin:10px 0}
+  .card-b li{margin:5px 0}
+  .card-b p{margin:10px 0}
+  .card-b strong{color:var(--ink);font-weight:700}
+  .card-b a{color:#818cf8;text-decoration:none;border-bottom:1px solid rgba(129,140,248,.35)}
+  .card-b a:hover{border-bottom-color:#818cf8}
+  .card-b hr{border:none;border-top:1px solid var(--line);margin:20px 0}
+  .card-b blockquote{
+    border-left:3px solid var(--accent-color);margin:14px 0;padding:6px 16px;
+    color:var(--muted);background:rgba(139,92,246,0.05);border-radius:0 10px 10px 0;
+  }
+  /* tables: contain wide content (scroll) + style so it isn't "out of box" */
+  .card-b table{
+    display:block;width:max-content;max-width:100%;overflow-x:auto;
+    border-collapse:collapse;margin:16px 0;font-size:13px;
+    border:1px solid var(--line);border-radius:10px;
+  }
+  .card-b th,.card-b td{border:1px solid var(--line);padding:9px 14px;text-align:left;vertical-align:top}
+  .card-b thead th{background:rgba(139,92,246,0.12);color:var(--ink);font-weight:600;white-space:nowrap}
+  .card-b tbody tr:nth-child(even){background:rgba(255,255,255,0.02)}
+  .card-b td{color:var(--muted)}
+
+  .gate{padding:18px 28px;border-top:1px dashed var(--line);background:rgba(255,255,255,0.01)}
+  .gate textarea{
+    width:100%;
+    min-height:70px;
+    margin:10px 0;
+    padding:12px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    font:inherit;
+    resize:vertical;
+    background:rgba(10, 11, 22, 0.8);
+    color:var(--ink);
+    outline:none;
+  }
+  .gate textarea:focus{border-color:var(--accent-color)}
+  .badge{display:inline-block;font-size:11px;padding:3px 10px;border-radius:999px;
+    background:var(--accent-soft);color:#c084fc;margin-left:8px;font-weight:600}
+  .badge.ok-badge{background:rgba(16, 185, 129, 0.15);color:var(--ok)}
+  .chat{display:flex;flex-direction:column;gap:12px;margin:6px 0 20px}
+  .bubble{max-width:85%;padding:12px 16px;border-radius:16px;border:1px solid var(--line);font-size:14px;line-height:1.5}
+  .bubble .who{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px;font-weight:600}
+  .bubble.agent{align-self:flex-start;background:rgba(255, 255, 255, 0.03)}
+  .bubble.user{align-self:flex-end;background:var(--accent-soft);border-color:rgba(139, 92, 246, 0.3)}
+  .bubble :first-child{margin-top:0}
+  .bubble :last-child{margin-bottom:0}
+  .auto{font-size:13px;color:var(--muted);padding:16px 20px;background:rgba(255,255,255,0.01);
+    border:1px dashed var(--line);border-radius:16px;margin:16px 0}
+  .auto-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--ink)}
+  .pill{font-size:11px;text-transform:uppercase;letter-spacing:1px;padding:4px 10px;border-radius:999px;
+    background:rgba(245, 158, 11, 0.15);color:var(--warn);font-weight:600}
+  .pill.pill-ok{background:rgba(16, 185, 129, 0.15);color:var(--ok)}
+  .auto-label{margin:12px 0 6px;color:var(--ink);font-weight:600;font-family:'Space Grotesk', sans-serif;}
+  .auto-json{background:#0a0b16;color:#a5b4fc;padding:16px;border-radius:12px;overflow:auto;
+    font-size:12px;line-height:1.55;margin:0;border:1px solid var(--line)}
+  /* discovery option-questions */
+  .q-block{margin:14px 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,0.015)}
+  .q-text{font-weight:600;font-size:14px;margin-bottom:12px;color:var(--ink);line-height:1.45}
+  .q-multi{font-size:11px;color:var(--muted);font-weight:400;margin-left:4px}
+  .q-opts{display:flex;flex-wrap:wrap;gap:8px}
+  .q-opt{
+    padding:8px 14px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-size:13px;
+    color:var(--ink);background:rgba(255,255,255,0.03);transition:all .15s;user-select:none;
+  }
+  .q-opt:hover{border-color:var(--accent-color);background:rgba(139,92,246,0.08)}
+  .q-opt.sel{background:var(--accent-soft);border-color:var(--accent-color);color:#c084fc;font-weight:600}
+  .q-other{margin-top:10px;display:flex;align-items:center;gap:8px}
+  .q-other label{font-size:12px;color:var(--muted);flex:none}
+  .q-other input{
+    flex:1;padding:8px 12px;border:1px solid var(--line);border-radius:10px;
+    background:rgba(10,11,22,0.8);color:var(--ink);font:inherit;font-size:13px;outline:none;
+  }
+  .q-other input:focus{border-color:var(--accent-color)}
+  .checks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .chk{font-size:12px;padding:4px 12px;border-radius:999px;border:1px solid var(--line)}
+  .chk a{color:inherit;text-decoration:none}
+  .chk-ok{background:rgba(16, 185, 129, 0.1);color:var(--ok);border-color:rgba(16, 185, 129, 0.3)}
+  .chk-warn{background:rgba(245, 158, 11, 0.1);color:var(--warn);border-color:rgba(245, 158, 11, 0.3)}
+  .chk-unk{background:rgba(255,255,255,0.05);color:var(--muted)}
+  .done-msg{
+    padding:20px;
+    background:rgba(16, 185, 129, 0.1);
+    border:1px solid rgba(16, 185, 129, 0.3);
+    border-radius:16px;
+    color:#34d399;
+    font-weight:600;
+    text-align:center;
+    box-shadow: 0 4px 20px rgba(16, 185, 129, 0.1);
+  }
+  .muted{color:var(--muted);font-size:13px}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,0.2);border-top-color:#a855f7;
+    border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Global busy overlay — always visible regardless of which screen is active */
+  #busy-overlay{
+    display:none;
+    position:fixed;
+    bottom:32px;
+    left:50%;
+    transform:translateX(-50%);
+    background:rgba(18,20,36,0.95);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:12px 28px;
+    font-size:14px;
+    color:var(--ink);
+    z-index:9999;
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    box-shadow:0 8px 32px rgba(0,0,0,0.5);
+  }
+  #busy-overlay.visible{display:block}
+
+  /* auth */
+  .auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+  .auth-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:24px;
+    box-shadow:var(--shadow);
+    padding:40px;
+    width:360px;
+    max-width:92vw;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  .auth-card h1{
+    margin:0 0 8px;
+    font-size:24px;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    background:var(--accent);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+  .auth-card input{
+    width:100%;
+    padding:12px 16px;
+    margin-top:12px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    font:inherit;
+    background:rgba(10, 11, 22, 0.8);
+    color:var(--ink);
+    outline:none;
+  }
+  .auth-card input:focus{border-color:var(--accent-color)}
+  .auth-card .row{margin-top:18px}
+  .auth-switch{margin-top:20px;font-size:13px;color:var(--muted)}
+  .auth-switch a{color:#a855f7;text-decoration:none;margin-left:4px;font-weight:600}
+  .au-err{color:#f43f5e;font-size:12px;font-weight:500}
+
+  /* header + layout */
+  .h-right{display:flex;align-items:center;gap:12px}
+  .who{font-size:13px;color:var(--muted);font-weight:500}
+  .layout{display:flex;width:100%;max-width:100%;margin:0;gap:0;min-height:calc(100vh - 80px)}
+  .side{
+    width:280px;
+    flex:none;
+    border-right:1px solid var(--line);
+    padding:24px 16px;
+    background:rgba(5, 6, 12, 0.4);
+    min-height:100%;
+  }
+  .side-h{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:1.5px;
+    color:var(--muted);
+    margin:0 8px 12px;
+    font-weight:700;
+  }
+  .layout main{
+    flex:1;
+    max-width:1000px;
+    margin:0 auto;
+    padding:28px 40px 80px;
+    min-width:0;
+  }
+  .hist-item{
+    display:block;
+    width:100%;
+    text-align:left;
+    border:1px solid transparent;
+    background:transparent;
+    padding:11px 12px;
+    border-radius:12px;
+    cursor:pointer;
+    margin-bottom:6px;
+    transition: all 0.2s;
+  }
+  .hist-item:hover{background:rgba(255,255,255,0.04)}
+  .hist-item.active{
+    background:var(--accent-soft);
+    border-color:rgba(139, 92, 246, 0.2);
+  }
+  .hist-idea{font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+  .hist-meta{font-size:11px;color:var(--muted);margin-top:4px}
+  @media(max-width:760px){ .side{display:none} }
+
+  /* --- Error & generating recovery states ------------------------------- */
+  .muted.small{font-size:12px;margin-top:6px}
+  .err-v{background:rgba(244,63,94,0.15)!important;color:#fb7185!important}
+  .error-card{border-color:rgba(244,63,94,0.3)}
+  .error-card .card-h{background:rgba(244,63,94,0.05)}
+  .err-icon{
+    font-size:38px;line-height:1;color:#fbbf24;text-align:center;margin:10px 0 14px;
+    filter:drop-shadow(0 0 12px rgba(251,191,36,0.4));
+  }
+  .err-msg{
+    font-size:14px;color:#fca5a5;line-height:1.55;margin:0 0 8px;
+    padding:12px 16px;background:rgba(244,63,94,0.06);border-radius:12px;
+    border:1px solid rgba(244,63,94,0.18);font-family:'Space Grotesk',monospace;
+  }
+  .gen-card{border-color:rgba(139,92,246,0.28)}
+  .gen-card .card-b{text-align:center;padding:34px 28px}
+  .gen-pulse{
+    width:54px;height:54px;border-radius:50%;margin:0 auto 18px;position:relative;
+    background:radial-gradient(circle, rgba(139,92,246,0.35), rgba(139,92,246,0));
+    animation:genpulse 1.6s ease-in-out infinite;
+  }
+  .gen-pulse::after{
+    content:"";position:absolute;inset:18px;border-radius:50%;
+    background:var(--accent-color);box-shadow:0 0 24px var(--accent-color);
+  }
+  @keyframes genpulse{
+    0%,100%{transform:scale(1);opacity:.9}
+    50%{transform:scale(1.18);opacity:.6}
+  }
+  /* Live agent activity feed inside the generating card */
+  .live-log{
+    list-style:none;margin:14px auto 0;padding:0;max-width:520px;text-align:left;
+    max-height:240px;overflow-y:auto;font-size:13px;
+  }
+  .live-log li{
+    padding:7px 12px;margin:6px 0;border-radius:8px;color:var(--ink);
+    background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.16);
+    animation:livein .25s ease-out;
+  }
+  .live-log li b{color:var(--accent-color)}
+  @keyframes livein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .mermaid-note{
+    font-size:11px;color:var(--warn);background:rgba(245,158,11,0.1);
+    padding:5px 12px;border-radius:8px;margin-bottom:10px;text-align:center;
+    border:1px solid rgba(245,158,11,0.2);
+  }
+
+  /* --- Visual polish: gradient accents on cards -------------------------- */
+  .card{position:relative}
+  .card::before{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:20px 0 0 20px;
+    background:var(--accent);opacity:0;transition:opacity .3s;
+  }
+  .card:hover::before{opacity:.7}
+  /* scrollbars */
+  .card-b::-webkit-scrollbar{width:8px;height:8px}
+  .card-b::-webkit-scrollbar-track{background:transparent}
+  .card-b::-webkit-scrollbar-thumb{background:rgba(139,92,246,0.3);border-radius:8px}
+  .card-b::-webkit-scrollbar-thumb:hover{background:rgba(139,92,246,0.5)}
+
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="h-left">
+    <h1>Project Architect</h1>
+    <p>Describe an idea. Approve or refine each stage — nothing advances without your sign-off.</p>
+  </div>
+  <div class="h-right">
+    <button id="newproj">+ New</button>
+    <span class="who" id="who">@demo</span>
+    <button id="logout">Sign out</button>
+  </div>
+</header>
+<div class="layout">
+  <aside class="side">
+    <div class="side-h">History</div>
+    <div id="history"></div>
+  </aside>
+  <main>
+    <div class="pipe" id="pipe" style="display:none"></div>
+
+    <div class="start" id="start">
+      <div class="hero">
+        <div class="hero-badge">✦ Project Architect</div>
+        <h2 class="hero-title">What do you want to build?</h2>
+        <p class="hero-sub">Describe your idea and I'll interview you, then design, plan, and implement it — nothing advances without your sign-off.</p>
+        <div class="composer">
+          <textarea id="idea" rows="1" placeholder="Message Project Architect…"></textarea>
+          <button class="primary send-btn" id="go" title="Start" aria-label="Start">↑</button>
+        </div>
+        <div class="hint-line"><span class="muted" id="hint"></span></div>
+        <div class="model-row">
+          <label class="muted" for="model-pick">Model</label>
+          <select id="model-pick" title="Which model runs this project">
+            <option value="">Groq · cloud (default)</option>
+            <option value="ollama|mistral">Ollama · Mistral (local backup)</option>
+          </select>
+        </div>
+        <div class="suggest" id="suggest"></div>
+      </div>
+    </div>
+
+    <div id="feed"></div>
+  </main>
+</div>
+</div>
+
+<div id="busy-overlay"></div>
+
+<script>
+// ============================ HARDCODED SCRIPT ==============================
+const IDEA = `A service that transcribes new podcast episodes and emails me a summary`;
+const QUESTIONS = [{"question": "Who are the primary users?", "options": ["Solo creators", "Small teams", "Enterprise"], "multi": false}, {"question": "Preferred backend stack?", "options": ["Python / FastAPI", "Node / Express", "Go"], "multi": false}, {"question": "Where should it run?", "options": ["Single cloud VM", "Serverless", "Kubernetes"], "multi": false}, {"question": "Which database?", "options": ["SQLite", "PostgreSQL", "MySQL"], "multi": false}];
+const CONTENT = {
+  requirements: `## Goal
+Automatically transcribe new podcast episodes as they publish and email the owner a concise, readable summary — hands-off after a one-time feed registration.
+
+## Users
+- **Solo creators** — podcasters and listeners who want a digest without listening to the full episode.
+
+## Core Features
+- Watch one or more RSS feeds for newly published episodes.
+- Download the episode audio and transcribe it to text.
+- Summarise the transcript into a short brief.
+- Email the summary to the feed owner.
+
+## High-Level Flow
+\`\`\`mermaid
+flowchart TD
+    A["New episode in RSS feed"] --> B["Feed Poller detects it"]
+    B --> C["Transcription Worker (Whisper)"]
+    C --> D["Summariser"]
+    D --> E["Email the owner"]
+\`\`\`
+
+## Data
+- **Feeds** — RSS URL, owner email, last-checked timestamp.
+- **Episodes** — per-feed audio URL, publish date, processing status.
+- **Summaries** — generated text linked to an episode, emailed-at timestamp.
+
+## Tech Stack
+Python 3.12 · FastAPI · SQLite (single-file DB, no server) · Whisper (transcription) · SMTP (email) · single VM (nginx + uvicorn).
+
+## Integrations
+- n8n workflow to trigger polling on a schedule.
+- SMTP provider for outbound email.
+
+## Constraints
+- Low budget — runs on a single VM, no managed queue required for the POC.
+
+## Non-Goals
+- No web dashboard in the POC — registration is via API.
+- No multi-language transcription initially (English first).
+
+## Open Assumptions
+- One owner email per feed.
+- Episodes under ~2 hours; longer audio is chunked.
+`,
+  architect:    `## Components
+- **Feed Poller** — polls registered RSS feeds on a schedule, detects new episodes, enqueues jobs. Stateless; scales horizontally.
+- **Transcription Worker** — pulls a job, downloads audio, runs Whisper, persists the transcript. CPU/GPU-bound; scaled by worker count.
+- **Summariser** — condenses a transcript via an LLM into a short brief. Stateless.
+- **Notifier** — formats and sends the summary email over SMTP. Stateless, idempotent per summary.
+- **API + SQLite** — FastAPI service owning feeds, episodes, transcripts, and summaries in one SQLite file.
+
+## System Diagram
+\`\`\`mermaid
+flowchart LR
+    Cron["Scheduler (n8n)"] -->|"POST /internal/poll"| API["FastAPI API"]
+    API -->|"enqueue job"| Q["Job table (SQLite)"]
+    Poller["Feed Poller"] -->|"read feeds"| DB[("SQLite")]
+    Worker["Transcription Worker"] -->|"claim job"| Q
+    Worker -->|"audio"| Whisper["Whisper"]
+    Worker -->|"transcript"| DB
+    Summ["Summariser"] -->|"summary"| DB
+    Notifier["Notifier"] -->|"SMTP"| Mail["Owner inbox"]
+\`\`\`
+
+## Data Storage & Caching
+- **SQLite** (a single file on the VM) for all relational data (feeds, episodes, summaries, jobs) — zero DB server to operate.
+- Index \`episodes(feed_id, published_at)\` for the poller's "new since last check" query.
+- A lightweight in-process cache of feed metadata (TTL 60s) avoids re-parsing unchanged feeds.
+
+## Asynchronous Messaging & Queues
+- POC uses a **SQLite job table** as a simple queue — a single worker claims the next \`pending\` row inside a \`BEGIN IMMEDIATE\` transaction, so no broker is needed.
+- Failed jobs retry up to 3× with backoff; exhausted jobs move to a \`dead\` status for inspection.
+
+## Data Flow
+1. Scheduler calls \`POST /internal/poll\`.
+2. Feed Poller finds episodes newer than \`last_checked\` and inserts \`episodes\` rows + a transcription job.
+3. A Transcription Worker claims the job, downloads audio, runs Whisper, stores the transcript.
+4. The Summariser condenses the transcript and writes a \`summaries\` row.
+5. The Notifier emails the owner and stamps \`emailed_at\`.
+
+## ER Diagram
+\`\`\`mermaid
+erDiagram
+    FEEDS ||--o{ EPISODES : has
+    EPISODES ||--o| SUMMARIES : produces
+    FEEDS {
+        int id PK
+        string url
+        string owner_email
+        timestamp last_checked
+    }
+    EPISODES {
+        int id PK
+        int feed_id FK
+        string audio_url
+        string status
+        timestamp published_at
+    }
+    SUMMARIES {
+        int id PK
+        int episode_id FK
+        string text
+        timestamp emailed_at
+    }
+\`\`\`
+
+## Security & Observability
+- Internal endpoints (\`/internal/*\`) require a shared secret header; public registration is rate-limited.
+- Secrets (SMTP, LLM key) come from environment / a secrets file, never committed.
+- Structured logs per job; counters for episodes processed, transcription failures, and emails sent.
+
+## Tech Choices
+| Concern | Choice | Alternative Considered | Why this one |
+|---|---|---|---|
+| Database | SQLite | PostgreSQL | No DB server to run on a single VM; fine at POC scale |
+| Queue | SQLite job table | RabbitMQ / SQS | No broker to operate; one worker is enough at POC scale |
+| Transcription | Whisper | Cloud STT API | Runs locally, no per-minute cost |
+| Web framework | FastAPI | Flask | Async + typed request models |
+
+## Trade-offs
+- **SQLite vs. a DB server** — zero infrastructure and a single file to back up, but one writer at a time; migrate to PostgreSQL if feeds grow large.
+- **SQLite-as-queue vs. a broker** — simplest possible ops, but throughput is bounded by the single writer; revisit if ingestion grows.
+- **Local Whisper vs. cloud STT** — no usage cost, but the VM must be sized for CPU/GPU transcription.
+`,
+  implementer:  `## 1. Project Setup & Prerequisites
+- **Runtime:** Python 3.12 — SQLite ships with Python, so there is no database server to install.
+- **Scaffold:** \`python -m venv .venv && .venv/Scripts/activate && pip install -r requirements.txt\`
+- **Dependencies:** \`fastapi\`, \`uvicorn[standard]\`, \`feedparser\` (RSS), \`openai-whisper\` (transcription), \`python-dotenv\`. Persistence uses the stdlib \`sqlite3\` module — no extra dependency.
+- **Env vars:** \`DB_PATH\` (e.g. \`./podsummary.db\`), \`SMTP_HOST\`, \`SMTP_USER\`, \`SMTP_PASS\`, \`OWNER_EMAIL\`, \`INTERNAL_SECRET\`.
+
+## 2. Complete File & Folder Structure
+\`\`\`
+podsummary/
+├─ app/
+│  ├─ main.py          # FastAPI app + routes
+│  ├─ poller.py        # scheduled RSS check, enqueues jobs
+│  ├─ transcribe.py    # Whisper worker
+│  ├─ summarise.py     # transcript -> short summary
+│  ├─ notify.py        # SMTP email
+│  └─ db.py            # sqlite3 connection + schema + query helpers
+├─ tests/test_core.py  # unit tests (summarise + db)
+├─ requirements.txt
+└─ .env
+\`\`\`
+
+## 3. File-by-File Detailed Logic
+### \`app/poller.py\`
+**A) Purpose** — find episodes newer than \`feeds.last_checked\` and enqueue transcription jobs.
+**D) Functions** — \`poll_once()\`: for each feed, \`feedparser.parse(url)\`; for entries with \`published > last_checked\`, insert an \`episodes\` row (\`status='pending'\`) and a job row, then bump \`last_checked\`. Idempotent via a unique \`(feed_id, audio_url)\` constraint.
+
+### \`app/summarise.py\`
+**A) Purpose** — turn a transcript into a short, ordered summary.
+**D) Functions** — \`summarise(transcript, max_sentences=5)\`: split into sentences, score by length, keep the top-N in original order. Pure function — trivially testable.
+
+## 4. Database Schema & Setup
+- \`feeds(id PK, url UNIQUE, owner_email, last_checked)\`
+- \`episodes(id PK, feed_id FK, audio_url, status, published_at)\` — index \`(feed_id, published_at)\`.
+- \`summaries(id PK, episode_id FK, text, emailed_at)\`
+
+## 5. API Endpoint Reference
+| Method | Path | Auth | Request Body | Success | Errors |
+|---|---|---|---|---|---|
+| POST | /feeds | none | \`{"url","owner_email"}\` | \`201 {id}\` | 400 invalid url |
+| GET | /feeds/{id}/summaries | none | — | \`200 [{...}]\` | 404 |
+| POST | /internal/poll | secret | — | \`200 {enqueued}\` | 401 |
+
+## 6. n8n / Automation Workflow Guide
+A Schedule Trigger fires every 15 minutes and calls the internal poll endpoint.
+\`\`\`mermaid
+flowchart TD
+    T["Schedule Trigger (every 15m)"] --> H["HTTP: POST /internal/poll"]
+    H --> C{"New episodes?"}
+    C -->|"yes"| W["Workers transcribe + summarise"]
+    C -->|"no"| Z["End"]
+    W --> M["Send Email"]
+\`\`\`
+
+## 7. Running & Deployment
+- Dev: \`uvicorn app.main:app --reload --port 8000\`
+- Worker: \`python -m app.transcribe\` (one or more processes)
+- Prod: nginx → uvicorn workers; systemd units for the API and the worker processes.
+
+## 8. Testing & Verification Plan
+- **Framework:** \`unittest\` (stdlib) — zero extra deps for the POC.
+- Unit-test \`summarise()\` for short pass-through, sentence cap, and non-empty output.
+- Integration: register a feed, run \`poll_once()\` against a fixture RSS, assert a summary row appears.
+`,
+  builder:      `## Build & Proof — Python
+
+> ✅ **All tests passed** — Ran 5 tests in 0.019s · OK
+
+### Generated code — \`app/db.py\`
+\`\`\`python
+import os, sqlite3
+
+DB_PATH = os.getenv("DB_PATH", "podsummary.db")
+
+def connect(path: str | None = None) -> sqlite3.Connection:
+    conn = sqlite3.connect(path or DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def init_db(conn: sqlite3.Connection) -> None:
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS feeds(
+            id INTEGER PRIMARY KEY, url TEXT UNIQUE,
+            owner_email TEXT, last_checked TEXT);
+        CREATE TABLE IF NOT EXISTS episodes(
+            id INTEGER PRIMARY KEY, feed_id INTEGER, audio_url TEXT,
+            status TEXT DEFAULT 'pending', published_at TEXT);
+        CREATE TABLE IF NOT EXISTS summaries(
+            id INTEGER PRIMARY KEY, episode_id INTEGER,
+            text TEXT, emailed_at TEXT);
+        """
+    )
+    conn.commit()
+
+def save_summary(conn: sqlite3.Connection, episode_id: int, text: str) -> int:
+    cur = conn.execute(
+        "INSERT INTO summaries(episode_id, text) VALUES (?, ?)",
+        (episode_id, text))
+    conn.commit()
+    return cur.lastrowid
+\`\`\`
+
+### Generated code — \`app/summarise.py\`
+\`\`\`python
+def summarise(transcript: str, max_sentences: int = 5) -> str:
+    """Return a short summary: the most informative sentences, in order."""
+    sentences = [s.strip() for s in transcript.split(".") if s.strip()]
+    if len(sentences) <= max_sentences:
+        return ". ".join(sentences) + "."
+    scored = sorted(sentences, key=len, reverse=True)[:max_sentences]
+    ordered = [s for s in sentences if s in scored]
+    return ". ".join(ordered) + "."
+\`\`\`
+
+### Generated test — \`tests/test_core.py\`
+\`\`\`python
+import unittest
+from app.summarise import summarise
+from app import db
+
+class TestSummarise(unittest.TestCase):
+    def test_short_passes_through(self):
+        self.assertEqual(summarise("A. B."), "A. B.")
+    def test_caps_sentence_count(self):
+        text = ". ".join(f"sentence {i}" for i in range(20)) + "."
+        self.assertLessEqual(summarise(text).count("."), 6)
+    def test_not_empty(self):
+        self.assertTrue(summarise("Hello world. Another line."))
+
+class TestDb(unittest.TestCase):
+    def setUp(self):
+        self.conn = db.connect(":memory:")   # sets row_factory = sqlite3.Row
+        db.init_db(self.conn)
+    def test_starts_empty(self):
+        n = self.conn.execute("SELECT COUNT(*) FROM summaries").fetchone()[0]
+        self.assertEqual(n, 0)
+    def test_save_and_read_summary(self):
+        sid = db.save_summary(self.conn, episode_id=1, text="hello world")
+        row = self.conn.execute(
+            "SELECT text FROM summaries WHERE id=?", (sid,)).fetchone()
+        self.assertEqual(row["text"], "hello world")
+\`\`\`
+
+### Automation Flow (n8n)
+The whole pipeline also ships as an **n8n workflow** so it runs on a schedule with no custom cron — each box below is a real n8n node:
+
+| Node | Type | What it does |
+|---|---|---|
+| Schedule Trigger | \`Schedule Trigger\` | Fires every 15 minutes |
+| Poll API | \`HTTP Request\` | \`POST /internal/poll\` with the internal secret header |
+| New episodes? | \`IF\` | Branch on \`{{ $json.enqueued > 0 }}\` |
+| Get pending | \`HTTP Request\` | \`GET /internal/episodes?status=pending\` |
+| Transcribe + Summarise | \`HTTP Request\` | Triggers the worker per episode |
+| Format email | \`Function\` | Builds subject + body from the summary |
+| Send Email | \`Send Email (SMTP)\` | Emails the owner the digest |
+
+\`\`\`mermaid
+flowchart TD
+    T["Schedule Trigger (every 15m)"] --> H["HTTP Request: POST /internal/poll"]
+    H --> D{"New episodes?"}
+    D -->|"yes"| G["HTTP Request: GET pending episodes"]
+    G --> P["HTTP Request: Transcribe + Summarise"]
+    P --> F["Function: format email"]
+    F --> E["Send Email (SMTP)"]
+    E --> Z["Workflow complete"]
+    D -->|"no"| Z
+\`\`\`
+`,
+};
+// Fake "live agent" lines shown while a stage "generates" (cosmetic, deterministic).
+const LIVE = {
+  architect:   ["Data Modeler: designing ER diagram + indexes", "Security Expert: auth, rate limiting, observability", "Lead Architect: synthesising the final design"],
+  implementer: ["Writing 1. Project Setup", "Writing 3. File-by-File Logic", "Writing 6. n8n Automation", "Fixing Mermaid diagram syntax"],
+  builder:     ["Engineer: writing runnable code + tests", "Writing 3 files to workspace (db.py, summarise.py, test_core.py)", "Running tests…", "5 passed ✅"],
+};
+
+const GEN_MS = 10000;   // how long each "Generating this stage…" screen is shown
+const STAGES = ["discovery","architect","implementer","builder"];
+const STAGE_LABEL = {discovery:"Discovery", architect:"System Design", implementer:"Implementer", builder:"Build & Test"};
+const stageSlug = (s)=> s==="architect" ? "system-design" : (s==="builder" ? "build" : s);
+const $ = (s)=>document.querySelector(s);
+const sleep = (ms)=>new Promise(r=>setTimeout(r,ms));
+function md(t){ return t ? marked.parse(t) : ""; }
+const esc = (s)=>(s||'').replace(/[<>&]/g, c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+
+// ---- Mermaid rendering (copied from the real app) --------------------------
+function sanitizeMermaid(src){
+  let s = (src||"").trim();
+  s = s.replace(/^```(?:mermaid)?\s*/i, "").replace(/```\s*$/,"");
+  s = s.replace(/[\u201C\u201D]/g,'"').replace(/[\u2018\u2019]/g,"'");
+  s = s.replace(/[\u2013\u2014]/g,"-");
+  s = s.replace(/\r/g,"");
+  s = s.replace(/\|\s*>/g, "|");
+  const diagType = (s.match(/^\s*(flowchart|graph|erDiagram|sequenceDiagram|classDiagram|stateDiagram|gantt|pie|mindmap)\b/i)||[])[1]?.toLowerCase() || "flow";
+  if(diagType==="erdiagram"){
+    // Uppercase ONLY entity-definition openers at line start — never the lowercase
+    // o in a relationship arrow like ||--o(curly), which must stay intact.
+    s = s.replace(/^(\s*)([A-Za-z_]\w*)(\s*)\{/gm, (m,ws,name)=> ws+name.toUpperCase()+" {");
+  } else {
+    s = s.replace(/(--?>|---|-\.->|==>|--)\s*\|\s*([^|]*?)\s*\|/g,
+                  (m, arrow, label) => `${arrow}|"${label.replace(/["()<>]/g,"").trim()}"|`);
+    s = s.replace(/\[([^\]\n]+)\]/g, (m,p)=> /^".*"$/.test(p.trim())? m : `["${p.replace(/["]/g,'').trim()}"]`);
+    s = s.replace(/\n{3,}/g, "\n\n");
+  }
+  return s;
+}
+let __mmId = 0;
+async function renderMermaid(root){
+  if(!window.__mermaid) return;
+  const blocks = root.querySelectorAll("code.language-mermaid, code.lang-mermaid");
+  for(const code of blocks){
+    const src = sanitizeMermaid(code.textContent);
+    const host = document.createElement("div");
+    host.className = "mermaid-wrap";
+    try{
+      const { svg } = await window.__mermaid.render("mm"+(++__mmId), src);
+      host.innerHTML = svg;
+    }catch(e){
+      host.innerHTML = `<div class="mermaid-err">⚠ Diagram could not render — showing source:</div>`;
+      const pre = document.createElement("pre"); pre.textContent = code.textContent; host.appendChild(pre);
+    }
+    const pre = code.closest("pre") || code;
+    pre.replaceWith(host);
+  }
+}
+function splitSections(text){
+  const t = (text||"").trim();
+  if(!t) return [];
+  return t.split(/\n(?=#{1,3}\s?)/g).map(s=>s.trim()).filter(Boolean);
+}
+async function renderLive(bodyEl, content, opts={}){
+  if(!bodyEl) return;
+  if(opts.update){
+    const card = bodyEl.closest(".card");
+    if(card){ card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash"); }
+  }
+  bodyEl.innerHTML = "";
+  const parts = splitSections(content);
+  for(const part of parts){
+    const sec = document.createElement("div");
+    sec.className = "sec";
+    sec.innerHTML = md(part);
+    bodyEl.appendChild(sec);
+    await renderMermaid(sec);
+    // For the n8n automation section only: offer a one-click download of the
+    // ready-to-import workflow JSON (hardcoded in N8N_WORKFLOW).
+    if(/^###\s+Automation Flow \(n8n\)/m.test(part)){
+      const bar = document.createElement("div");
+      bar.style.cssText = "display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px";
+      bar.innerHTML = `<button class="ok" type="button" id="dl-n8n">⬇ Download n8n workflow (JSON)</button>`
+        + `<span class="muted" style="font-size:12px">Import in n8n via <b>Workflows → Import from File</b>, then attach your SMTP credential.</span>`;
+      bar.querySelector("#dl-n8n").onclick = downloadN8n;
+      sec.appendChild(bar);
+    }
+    requestAnimationFrame(()=>sec.classList.add("in"));
+    await sleep(70);
+  }
+}
+function downloadMd(stage, version, content){
+  const blob = new Blob([content], {type:"text/markdown"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${stageSlug(stage)}-v${version}.md`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ---- Hardcoded n8n workflow for the "Automation Flow (n8n)" build section ----
+// A real, importable n8n workflow matching the diagram on the Build stage:
+// Schedule → Poll → IF → Get pending → Transcribe+Summarise → Format email → Send Email.
+// Import in n8n via  Workflows → Import from File  (then assign your SMTP credential).
+const N8N_WORKFLOW = {
+  "name": "Podcast Digest — Poll, Summarise & Email",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [ { "field": "minutes", "minutesInterval": 15 } ] } },
+      "id": "node-schedule",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [ 240, 320 ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://your-app.example.com/internal/poll",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [ { "name": "X-Internal-Secret", "value": "={{ $env.INTERNAL_SECRET }}" } ] },
+        "options": {}
+      },
+      "id": "node-poll",
+      "name": "Poll API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [ 460, 320 ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "typeValidation": "strict" },
+          "conditions": [ { "leftValue": "={{ $json.enqueued }}", "rightValue": 0, "operator": { "type": "number", "operation": "gt" } } ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if",
+      "name": "New episodes?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [ 680, 320 ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://your-app.example.com/internal/episodes",
+        "sendQuery": true,
+        "queryParameters": { "parameters": [ { "name": "status", "value": "pending" } ] },
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [ { "name": "X-Internal-Secret", "value": "={{ $env.INTERNAL_SECRET }}" } ] },
+        "options": {}
+      },
+      "id": "node-getpending",
+      "name": "Get pending",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [ 900, 220 ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://your-app.example.com/internal/transcribe-summarise",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [ { "name": "X-Internal-Secret", "value": "={{ $env.INTERNAL_SECRET }}" } ] },
+        "sendBody": true,
+        "bodyParameters": { "parameters": [ { "name": "episode_id", "value": "={{ $json.id }}" } ] },
+        "options": {}
+      },
+      "id": "node-worker",
+      "name": "Transcribe + Summarise",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [ 1120, 220 ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const summary = $json.summary || '';\nconst title = $json.title || 'your podcast';\nreturn [{ json: {\n  subject: `New summary: ${title}`,\n  body: `Here is the latest episode digest:\\n\\n${summary}`\n} }];"
+      },
+      "id": "node-format",
+      "name": "Format email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [ 1340, 220 ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "digest@your-app.example.com",
+        "toEmail": "owner@example.com",
+        "subject": "={{ $json.subject }}",
+        "text": "={{ $json.body }}",
+        "options": {}
+      },
+      "id": "node-email",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [ 1560, 220 ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": { "main": [ [ { "node": "Poll API", "type": "main", "index": 0 } ] ] },
+    "Poll API":         { "main": [ [ { "node": "New episodes?", "type": "main", "index": 0 } ] ] },
+    "New episodes?":    { "main": [ [ { "node": "Get pending", "type": "main", "index": 0 } ], [] ] },
+    "Get pending":      { "main": [ [ { "node": "Transcribe + Summarise", "type": "main", "index": 0 } ] ] },
+    "Transcribe + Summarise": { "main": [ [ { "node": "Format email", "type": "main", "index": 0 } ] ] },
+    "Format email":     { "main": [ [ { "node": "Send Email", "type": "main", "index": 0 } ] ] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "pinData": {},
+  "meta": { "templatecredsSetupCompleted": false }
+};
+
+function downloadN8n(){
+  const blob = new Blob([JSON.stringify(N8N_WORKFLOW, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "podcast-digest.n8n.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ---- Discovery questions — FIRST option auto-selected ----------------------
+function buildQuestions(host, questions){
+  const state = questions.map(()=>({sel:new Set(), other:""}));
+  questions.forEach((q, qi)=>{
+    const multi = !!q.multi;
+    const block = document.createElement("div");
+    block.className = "q-block";
+    block.innerHTML = `<div class="q-text">${qi+1}. ${esc(q.question)}`
+      + (multi?` <span class="q-multi">(select all that apply)</span>`:``) + `</div>`;
+    const opts = document.createElement("div");
+    opts.className = "q-opts";
+    (q.options||[]).forEach((o, oi)=>{
+      const chip = document.createElement("span");
+      chip.className = "q-opt"; chip.textContent = o;
+      if(oi===0){ chip.classList.add("sel"); state[qi].sel.add(o); }  // first option pre-selected
+      chip.onclick = ()=>{
+        const sset = state[qi].sel;
+        if(multi){
+          if(sset.has(o)){ sset.delete(o); chip.classList.remove("sel"); }
+          else { sset.add(o); chip.classList.add("sel"); }
+        } else {
+          sset.clear(); opts.querySelectorAll(".q-opt").forEach(x=>x.classList.remove("sel"));
+          sset.add(o); chip.classList.add("sel");
+        }
+      };
+      opts.appendChild(chip);
+    });
+    block.appendChild(opts);
+    const other = document.createElement("div");
+    other.className = "q-other";
+    other.innerHTML = `<label>Other:</label>`;
+    const inp = document.createElement("input");
+    inp.type = "text"; inp.placeholder = "type your own answer…";
+    inp.oninput = ()=>{ state[qi].other = inp.value; };
+    other.appendChild(inp);
+    block.appendChild(other);
+    host.appendChild(block);
+  });
+  return ()=>{
+    const lines = []; let answered = false;
+    questions.forEach((q, qi)=>{
+      const picks = [...state[qi].sel];
+      const other = state[qi].other.trim();
+      if(other) picks.push(other);
+      if(picks.length) answered = true;
+      lines.push(`${qi+1}. ${q.question}\n   → ${picks.length?picks.join("; "):"(skipped)"}`);
+    });
+    return {text: lines.join("\n"), answered};
+  };
+}
+
+function renderPipe(current, doneSet){
+  const sub = {discovery:"Q&A → requirements",architect:"Architecture + diagrams",implementer:"Step-by-step build guide",builder:"Real code + passing tests"};
+  $("#pipe").innerHTML = STAGES.map((s, i)=>{
+    const cls = doneSet.has(s) ? "done" : (s===current ? "active" : "");
+    const tag = doneSet.has(s) ? "✓ done" : (s===current ? "in progress" : "pending");
+    const num = doneSet.has(s) ? "✓" : (i+1);
+    return `<div class="step ${cls}"><span class="tag">${tag}</span><div><span class="step-num">${num}</span><b>${STAGE_LABEL[s]}</b></div><span class="step-sub">${sub[s]}</span></div>`;
+  }).join("");
+}
+function stageIndex(s){ return STAGES.indexOf(s); }
+function pipeFor(cur, done){
+  const set = new Set();
+  STAGES.forEach(s=>{ if(stageIndex(s) < stageIndex(cur)) set.add(s); });
+  if(done) STAGES.forEach(s=>set.add(s));
+  renderPipe(done?null:cur, set);
+}
+
+// ============================ STATE MACHINE =================================
+// Phases: hero -> disc-ask -> disc-ready -> architect -> implementer -> builder -> done
+let phase = "hero";
+const conversation = [];   // {role, content}
+const versions = {};
+
+function busy(on, msg){
+  const overlay = $("#busy-overlay");
+  if(on){ overlay.innerHTML = `<span class="spin"></span>${msg||"Working…"}`; overlay.classList.add("visible"); }
+  else { overlay.classList.remove("visible"); }
+  document.querySelectorAll("button").forEach(b=>b.disabled=on);
+}
+
+function start(){
+  const idea = $("#idea").value.trim();
+  if(!idea){ $("#idea").focus(); return; }
+  conversation.length = 0;
+  conversation.push({role:"user", content: idea});
+  $("#start").style.display = "none";
+  $("#pipe").style.display = "";
+  loadHistory(idea);
+  phase = "disc-ask";
+  renderDiscoveryAsk();
+}
+
+function chatHtml(){
+  if(!conversation.length) return "";
+  return `<div class="chat">` + conversation.map(t=>
+    `<div class="bubble ${t.role}"><div class="who">${t.role==="agent"?"Architect":"You"}</div>${md(t.content)}</div>`
+  ).join("") + `</div>`;
+}
+
+function renderDiscoveryAsk(){
+  pipeFor("discovery", false);
+  const feed = $("#feed");
+  conversation.push({role:"agent", content:"A few quick questions so the design is built on solid requirements."});
+  feed.innerHTML = `
+    ${chatHtml()}
+    <div class="card">
+      <div class="card-h"><span class="s">Discovery <span class="badge">interview</span></span></div>
+      <div class="card-b" id="dbody"></div>
+      <div class="gate">
+        <div class="muted">Pick an option for each question — or choose <b>Other</b> and type your own. <i>(first option is pre-selected for this demo)</i></div>
+        <div id="qhost"></div>
+        <textarea id="ans" placeholder="Anything else to add? (optional)"></textarea>
+        <div class="row">
+          <button class="ok" id="send">Send answers →</button>
+        </div>
+      </div>
+    </div>`;
+  const collect = buildQuestions($("#qhost"), QUESTIONS);
+  $("#send").onclick = ()=>{
+    const c = collect();
+    const notes = ($("#ans")||{}).value.trim();
+    conversation.push({role:"user", content: c.text + (notes?`\n\nAdditional notes: ${notes}`:"")});
+    phase = "disc-ready";
+    renderDiscoveryReady();
+  };
+}
+
+function renderDiscoveryReady(){
+  pipeFor("discovery", false);
+  const feed = $("#feed");
+  feed.innerHTML = `
+    ${chatHtml()}
+    <div class="card">
+      <div class="card-h">
+        <span class="s">Discovery <span class="badge ok-badge">requirements ready</span></span>
+        <span class="hgroup"><button class="dl" id="dl">↓ .md</button></span>
+      </div>
+      <div class="card-b" id="dbody"></div>
+      <div class="gate">
+        <div class="muted">Approve to lock these requirements and start the system design — or add more below.</div>
+        <textarea id="ans" placeholder="Anything to add or change? (optional)"></textarea>
+        <div class="row">
+          <button class="ok" id="approve">Approve → start design</button>
+          <button id="send">↻ Keep refining</button>
+        </div>
+      </div>
+    </div>`;
+  renderLive($("#dbody"), CONTENT.requirements);
+  $("#dl").onclick = ()=>downloadMd("requirements", 1, CONTENT.requirements);
+  $("#approve").onclick = ()=>advanceTo("architect");
+  $("#send").onclick = ()=>{ phase="disc-ask"; renderDiscoveryAsk(); };
+}
+
+// Generic artifact stage (architect / implementer / builder)
+async function advanceTo(stage){
+  phase = stage;
+  await generating(stage);
+  renderArtifact(stage);
+}
+
+async function generating(stage){
+  pipeFor(stage, false);
+  const feed = $("#feed");
+  feed.innerHTML =
+    `<div class="card gen-card"><div class="card-h">`+
+      `<span class="s">${STAGE_LABEL[stage]}</span><span class="v">working</span>`+
+    `</div><div class="card-b">`+
+      `<div class="gen-pulse"></div>`+
+      `<p class="muted">Generating this stage — live agent activity:</p>`+
+      `<ul class="live-log" id="live-log"></ul>`+
+    `</div></div>`;
+  const logEl = $("#live-log");
+  const lines = LIVE[stage]||[];
+  // Hold each generation screen for ~GEN_MS, spreading the live-agent log lines
+  // evenly across the window so the stage "takes a while" like a real run.
+  const step = Math.max(400, Math.floor(GEN_MS / (lines.length + 1)));
+  for(const line of lines){
+    await sleep(step);
+    const li = document.createElement("li");
+    const idx = line.indexOf(":");
+    if(idx>0 && idx<24) li.innerHTML = `<b>${esc(line.slice(0,idx))}:</b> ${esc(line.slice(idx+1).trim())}`;
+    else li.textContent = line;
+    logEl.appendChild(li);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  await sleep(step);
+}
+
+function renderArtifact(stage){
+  pipeFor(stage, false);
+  versions[stage] = (versions[stage]||0) + 1;
+  const key = stage==="architect" ? "architect" : stage==="implementer" ? "implementer" : "builder";
+  const content = CONTENT[key];
+  const feed = $("#feed");
+  feed.innerHTML = `
+    <div class="card">
+      <div class="card-h">
+        <span class="s">${STAGE_LABEL[stage]}</span>
+        <span class="hgroup"><button class="dl" id="dl">↓ .md</button><span class="v">v${versions[stage]}</span></span>
+      </div>
+      <div class="card-b" id="abody"></div>
+      <div class="gate">
+        <div class="muted">Approve to advance, or describe what to change and regenerate.</div>
+        <textarea id="fb" placeholder="What should change? (leave empty to just approve)"></textarea>
+        <div class="row">
+          <button class="ok" id="approve">Approve →</button>
+          <button id="refine">↻ Refine</button>
+        </div>
+      </div>
+    </div>`;
+  renderLive($("#abody"), content, {update: versions[stage]>1});
+  $("#dl").onclick = ()=>downloadMd(stage, versions[stage], content);
+  $("#refine").onclick = async ()=>{ await generating(stage); renderArtifact(stage); };
+  $("#approve").onclick = ()=>{
+    const next = STAGES[stageIndex(stage)+1];
+    if(next) advanceTo(next);
+    else renderDone();
+  };
+}
+
+// All four stage artifacts, in pipeline order, for the "download all" export.
+const ALL_ARTIFACTS = [
+  {stage:"discovery",   title:"Discovery — Requirements", file:"requirements", content:CONTENT.requirements},
+  {stage:"architect",   title:"System Design",            file:"system-design", content:CONTENT.architect},
+  {stage:"implementer", title:"Implementer",              file:"implementer",  content:CONTENT.implementer},
+  {stage:"builder",     title:"Build & Test",             file:"build",        content:CONTENT.builder},
+];
+
+function downloadAll(){
+  // One combined Markdown document with every stage, in order.
+  const combined = `# Project Architect — Full Blueprint\n\n`
+    + `**Idea:** ${IDEA}\n\n`
+    + ALL_ARTIFACTS.map(a => `# ${a.title}\n\n${a.content}`).join("\n\n---\n\n");
+  downloadMd("project-architect-blueprint", 1, combined);
+}
+
+function renderDone(){
+  phase = "done";
+  pipeFor("builder", true);
+  // ONE consolidated card showing every stage in order (each stage as a # heading
+  // so renderLive reveals them section by section), plus a single download button.
+  const combined = ALL_ARTIFACTS
+    .map(a => `# ${a.title}\n\n${a.content}`)
+    .join("\n\n---\n\n");
+  const feed = $("#feed");
+  feed.innerHTML =
+    `<div class="done-msg">✓ All stages approved. Your idea is designed, implemented, built, and tested.</div>
+     <div class="card"><div class="card-h">
+        <span class="s">Final Blueprint — all stages</span>
+        <span class="hgroup"><button class="ok" id="dl-all">⬇ Download all stages (.md)</button></span>
+      </div>
+      <div class="card-b" id="all-body"></div>
+     </div>`;
+  $("#dl-all").onclick = downloadAll;
+  renderLive($("#all-body"), combined);
+}
+
+// ---- history (single demo entry, clickable + deletable like the real app) --
+let historyVisible = true;
+function loadHistory(idea){
+  const host = $("#history");
+  if(!historyVisible){ host.innerHTML = `<div class="muted" style="padding:0 6px">No projects yet.</div>`; return; }
+  const label = (idea || IDEA);
+  const statusMap = {hero:"new", "disc-ask":"in discovery", "disc-ready":"awaiting approval"};
+  const status = phase==="done" ? "done" : (statusMap[phase] || "in progress");
+  host.innerHTML =
+    `<div style="position:relative;width:100%;display:block;">`+
+      `<button class="hist-item active" id="hist-open" style="padding-right:36px;width:100%;">`+
+        `<div class="hist-idea">${esc(label)}</div>`+
+        `<div class="hist-meta">${status} · ${new Date().toISOString().slice(0,10)}</div>`+
+      `</button>`+
+      `<button class="hist-del" id="hist-del" title="Delete project">`+
+        `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">`+
+        `<path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>`+
+        `<path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line>`+
+        `<line x1="14" y1="11" x2="14" y2="17"></line></svg>`+
+      `</button>`+
+    `</div>`;
+  $("#hist-open").onclick = openProject;     // re-open the saved project (the final blueprint)
+  $("#hist-del").onclick = (e)=>{ e.stopPropagation(); deleteProject(); };
+}
+
+// Re-open the (only) saved project — jump straight to the consolidated blueprint.
+function openProject(){
+  $("#start").style.display = "none";
+  $("#pipe").style.display = "";
+  renderDone();
+}
+
+function deleteProject(){
+  if(!confirm("Are you sure you want to delete this project?")) return;
+  historyVisible = false;
+  newProject();
+}
+
+// ---- generic popup (matches the real app's model/info dialog) --------------
+function popup(title, msgHtml){
+  const ov = document.createElement("div");
+  ov.className = "pa-popup-ov";
+  ov.innerHTML = `<div class="pa-popup">`+
+    `<div class="pa-popup-h">${title}</div>`+
+    `<div class="pa-popup-b">${msgHtml}</div>`+
+    `<div class="pa-popup-f"><button class="primary" id="pa-popup-ok">Got it</button></div></div>`;
+  document.body.appendChild(ov);
+  const close = ()=>ov.remove();
+  ov.querySelector("#pa-popup-ok").onclick = close;
+  ov.onclick = (e)=>{ if(e.target===ov) close(); };
+}
+
+// ---- composer wiring -------------------------------------------------------
+const ideaEl = $("#idea");
+function autoGrow(){ ideaEl.style.height = "auto"; ideaEl.style.height = Math.min(ideaEl.scrollHeight, 220) + "px"; }
+ideaEl.addEventListener("input", autoGrow);
+ideaEl.addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); start(); } });
+const SUGGESTIONS = [
+  IDEA,
+  "A recruitment screening agent for HR",
+  "Turn a big course into micro-courses in Canvas",
+  "A PDF data-extractor API",
+];
+(function renderSuggestions(){
+  const host = $("#suggest");
+  host.innerHTML = SUGGESTIONS.map(s=>`<button class="suggest-chip">${esc(s)}</button>`).join("");
+  host.querySelectorAll(".suggest-chip").forEach((b,i)=>b.onclick=()=>{ ideaEl.value = SUGGESTIONS[i]; autoGrow(); ideaEl.focus(); });
+})();
+
+function newProject(){
+  phase = "hero";
+  historyVisible = true;             // "+ New" brings the demo project back
+  conversation.length = 0;
+  $("#feed").innerHTML = "";
+  $("#idea").value = IDEA;            // pre-fill the one hardcoded idea
+  autoGrow();
+  $("#hint").innerHTML = "";
+  $("#pipe").style.display = "none";
+  $("#start").style.display = "";
+  loadHistory(IDEA);
+  $("#idea").focus();
+}
+
+// Model picker — same UX as the real app: choosing the local model when it isn't
+// available shows an info popup and reverts to the cloud default. (No network here.)
+(function wireModelPick(){
+  const pick = $("#model-pick"); if(!pick) return;
+  pick.addEventListener("change", ()=>{
+    if(!(pick.value||"").startsWith("ollama|")) return;
+    const model = pick.value.split("|")[1] || "mistral";
+    popup("Ollama isn't available in the demo",
+      `The local model option needs <b>Ollama</b> running on this machine.<br><br>`+
+      `1. Install it from <a href="https://ollama.com" target="_blank" rel="noopener">ollama.com</a> and start it.<br>`+
+      `2. Pull the model:<br><code>ollama pull ${model}</code><br><br>`+
+      `This hardcoded showcase always runs on <b>Groq · cloud</b>.`);
+    pick.value = "";                 // revert to default
+  });
+})();
+
+$("#go").onclick = start;
+$("#newproj").onclick = newProject;
+$("#logout").onclick = ()=>{ historyVisible = true; newProject(); };  // demo: reset to start
+
+// boot — straight into the app (no auth), idea pre-filled
+newProject();
+</script>
+</body>
+</html>
